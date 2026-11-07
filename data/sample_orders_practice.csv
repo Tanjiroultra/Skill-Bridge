@@ -1,0 +1,13 @@
+order_id,order_date,region,product,units,unit_price_bdt
+PR-3001,2026-04-01,Dhaka,Notebook,8,50
+PR-3002,2026-04-02,Chattogram,Pen,12,20
+PR-3003,2026-04-03,Rajshahi,Folder,4,80
+PR-3004,2026-04-04,Khulna,Notebook,10,50
+PR-3005,2026-04-05,Dhaka,Pen,15,20
+PR-3006,2026-04-06,Chattogram,Folder,6,80
+PR-3007,2026-04-07,,Notebook,7,50
+PR-3008,2026-04-08,Rajshahi,Pen,,20
+PR-3009,2026-04-09,Khulna,Folder,5,80
+PR-3010,2026-04-10,Dhaka,Notebook,9,50
+PR-3010,2026-04-11,Chattogram,Pen,11,20
+PR-3012,2026-04-12,Rajshahi,Folder,3,80

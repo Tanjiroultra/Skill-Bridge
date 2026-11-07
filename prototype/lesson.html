@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f5ef" />
+    <title>Guided practice — SkillBridge</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="lesson.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="SkillBridge home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>skill<span class="brand-strong">bridge</span></span>
+        </a>
+        <div class="prototype-badge"><span class="status-dot"></span> Guided practice · draft</div>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <div class="intro-copy">
+            <p class="eyebrow">Learn · try · save evidence</p>
+            <h1 id="page-title">Practice one skill, <em>step by step.</em></h1>
+            <p class="intro-text">Use this short lesson to understand one idea, check your understanding, and create a small work sample.</p>
+          </div>
+          <aside class="role-card" aria-label="Current role focus">
+            <span class="role-label">CURRENT ROLE FOCUS</span>
+            <strong>Entry-level data analyst</strong>
+            <span class="role-location">Bangladesh · working hypothesis</span>
+          </aside>
+        </section>
+
+        <section class="notice lesson-notice" aria-label="Lesson limitations">
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <p><strong>Draft learning content:</strong> These original lessons use synthetic examples. A data practitioner and learners have not reviewed them yet. They are for practice and do not certify a skill or determine job readiness. Your saved note stays in this browser; use “Delete saved note” to remove this lesson’s note. Do not enter personal information.</p>
+        </section>
+
+        <section id="lesson-not-found" class="panel lesson-empty" hidden>
+          <h2>Choose a lesson from your practice path</h2>
+          <p>Return to SkillBridge and build a path to see the guided lessons for its skill areas.</p>
+          <a class="button button-primary" href="index.html">Back to SkillBridge</a>
+        </section>
+
+        <div id="lesson-page" class="lesson-layout" hidden>
+          <section class="panel lesson-panel" aria-labelledby="lesson-title">
+            <div class="lesson-header">
+              <p id="lesson-skill-label" class="eyebrow"></p>
+              <h2 id="lesson-title"></h2>
+              <p id="lesson-outcome" class="lesson-outcome"></p>
+            </div>
+            <div id="lesson-content"></div>
+            <fieldset class="lesson-check">
+              <legend id="lesson-question"></legend>
+              <div id="lesson-options" class="lesson-options"></div>
+              <button id="check-answer" class="button button-secondary" type="button">Check my understanding</button>
+              <p id="lesson-feedback" class="lesson-check-feedback" role="status" aria-live="polite"></p>
+            </fieldset>
+          </section>
+
+          <aside class="panel lesson-evidence-panel" aria-labelledby="evidence-title">
+            <p class="eyebrow">Make something you can show</p>
+            <h2 id="evidence-title">Your work sample</h2>
+            <p id="lesson-task-prompt"></p>
+            <label for="work-evidence">Write your answer or paste your non-sensitive work notes</label>
+            <textarea id="work-evidence" maxlength="2000" rows="9" placeholder="Describe your steps and what you found. Leave out your name and contact details."></textarea>
+            <button id="save-evidence" class="button button-primary" type="button">Save work sample in this browser</button>
+            <button id="download-evidence" class="button button-secondary" type="button" disabled>Download work sample (.md)</button>
+            <button id="delete-evidence" class="button button-secondary" type="button" disabled>Delete saved note for this lesson</button>
+            <p class="lesson-export-note">The file is created on this device. Review it for personal or confidential details before sharing.</p>
+            <p id="save-status" class="lesson-save-status" role="status" aria-live="polite"></p>
+            <a class="lesson-back-link" href="index.html">← Return to your practice path</a>
+          </aside>
+        </div>
+
+        <footer class="footer">
+          <span>SkillBridge · learning prototype</span>
+          <span>Practice notes are stored in this browser and are not sent to an AI service.</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

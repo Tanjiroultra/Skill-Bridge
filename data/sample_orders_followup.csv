@@ -1,0 +1,13 @@
+order_id,order_date,region,product,units,unit_price_bdt
+AA-2001,2026-03-01,Dhaka,Mango,10,80
+AA-2002,2026-03-02,Chattogram,Lentils,12,110
+AA-2003,2026-03-03,Rajshahi,Mango,8,80
+AA-2004,2026-03-04,Khulna,Rice,15,60
+AA-2005,2026-03-05,Dhaka,Lentils,5,110
+AA-2006,2026-03-06,Chattogram,Mango,6,80
+AA-2007,2026-03-07,,Rice,9,60
+AA-2008,2026-03-08,Rajshahi,Lentils,,110
+AA-2009,2026-03-09,Khulna,Rice,7,60
+AA-2010,2026-03-10,Dhaka,Lentils,4,110
+AA-2010,2026-03-11,Chattogram,Rice,3,60
+AA-2012,2026-03-12,Rajshahi,Mango,9,80

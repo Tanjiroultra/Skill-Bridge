@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f5ef" />
+    <title>SkillBridge — build a practical skill path</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="SkillBridge home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>skill<span class="brand-strong">bridge</span></span>
+        </a>
+        <div class="prototype-badge"><span class="status-dot"></span> Learning prototype</div>
+      </header>
+
+      <main id="top">
+        <section class="intro" aria-labelledby="page-title">
+          <div class="intro-copy">
+            <p class="eyebrow">A clearer next step for your career</p>
+            <h1 id="page-title">Turn what you know into <em>proof you can do the work.</em></h1>
+            <p class="intro-text">Choose a role, map your starting skills, and get a short practice path that ends in something you can show.</p>
+          </div>
+          <aside class="role-card" aria-label="Current role focus">
+            <span class="role-label">CURRENT ROLE FOCUS</span>
+            <strong>Entry-level data analyst</strong>
+            <span class="role-location"><span aria-hidden="true">⌖</span> Bangladesh · working hypothesis</span>
+          </aside>
+        </section>
+
+        <section class="notice" aria-label="Prototype disclosure">
+          <span class="notice-icon" aria-hidden="true">i</span>
+              <p><strong>Prototype data:</strong> This version uses an early skills map, draft practice lessons, and transparent rules. It has no live job feed or connected AI model, and it does not make a hiring-readiness judgment.</p>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="panel assessment-panel" aria-labelledby="assessment-title">
+            <div class="section-heading">
+              <div class="step-number">01</div>
+              <div>
+                <p class="eyebrow">Start with your own view</p>
+                <h2 id="assessment-title">Where are you today?</h2>
+              </div>
+            </div>
+            <p class="section-description">Rate each area honestly, then answer four questions about fictional order data. Your ratings guide the practice path; the case check scores only those four answers.</p>
+
+            <div id="skills-list" class="skills-list"></div>
+
+            <section class="baseline-task" aria-labelledby="baseline-task-title">
+              <div class="task-heading">
+                <div>
+                  <p class="eyebrow">Before you practice</p>
+                  <h3 id="baseline-task-title">Starting case check</h3>
+                </div>
+                <a href="../data/sample_orders.csv" download>Download case data ↓</a>
+              </div>
+              <p class="task-intro">Use the fictional order data to answer four questions about product revenue, missing or repeated values, and chart choice. Count rows as shown and flag the repeated ID for review. This brief check does not assess a complete analyst work sample.</p>
+              <form id="baseline-assessment" class="question-list">
+                <fieldset class="quiz-question">
+                  <legend>1. Which product has the highest total revenue among rows with known units?</legend>
+                  <div class="quiz-options">
+                    <label><input type="radio" name="product" value="tea" /><span>Tea</span></label>
+                    <label><input type="radio" name="product" value="biscuits" /><span>Biscuits</span></label>
+                    <label><input type="radio" name="product" value="rice" /><span>Rice</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="quiz-question">
+                  <legend>2. What is that product’s total known revenue in BDT?</legend>
+                  <label class="answer-label" for="baseline-revenue">Revenue (BDT)</label>
+                  <input class="number-answer" id="baseline-revenue" name="revenue" type="number" min="0" step="1" inputmode="numeric" />
+                </fieldset>
+                <fieldset class="quiz-question">
+                  <legend>3. What is the safest first step when you find a blank region and a repeated order ID?</legend>
+                  <div class="quiz-options quiz-options-stacked">
+                    <label><input type="radio" name="data-quality" value="review" /><span>Flag and review the blank region and repeated order ID; document the decision.</span></label>
+                    <label><input type="radio" name="data-quality" value="drop" /><span>Delete every row that looks unusual without checking.</span></label>
+                    <label><input type="radio" name="data-quality" value="zero" /><span>Replace all missing values with zero without recording it.</span></label>
+                  </div>
+                </fieldset>
+                <fieldset class="quiz-question">
+                  <legend>4. Which chart is a good first choice for comparing revenue by product?</legend>
+                  <div class="quiz-options">
+                    <label><input type="radio" name="chart" value="bar" /><span>Bar chart</span></label>
+                    <label><input type="radio" name="chart" value="line" /><span>Line chart</span></label>
+                    <label><input type="radio" name="chart" value="pie" /><span>Pie chart</span></label>
+                  </div>
+                </fieldset>
+              </form>
+              <p class="rubric-note">This fixed-answer practice check scores four responses; it does not assess a full task or your overall skill level. After you submit, the app explains each check and its limits.</p>
+            </section>
+
+            <div class="assessment-actions">
+              <button id="build-plan" class="button button-primary" type="button">
+                Save baseline &amp; build my plan <span aria-hidden="true">↗</span>
+              </button>
+              <p class="button-note">Your first plan saves your ratings and starting case score in this browser.</p>
+            </div>
+            <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="panel plan-panel" aria-labelledby="plan-title">
+            <div class="section-heading">
+              <div class="step-number step-number-soft">02</div>
+              <div>
+                <p class="eyebrow">A plan you can act on</p>
+                <h2 id="plan-title">Your practice path</h2>
+              </div>
+            </div>
+            <div id="plan-output" class="plan-output" aria-live="polite" aria-atomic="true">
+              <div class="empty-state">
+                <div class="empty-art" aria-hidden="true">
+                  <span class="empty-line line-one"></span>
+                  <span class="empty-line line-two"></span>
+                  <span class="empty-node node-one"></span>
+                  <span class="empty-node node-two"></span>
+                  <span class="empty-node node-three"></span>
+                </div>
+                <h3>Your next steps will appear here</h3>
+                <p>Rate the four skill areas, then build a short path based on the areas you want to practice first.</p>
+              </div>
+            </div>
+            <section class="ai-plan-controls" aria-labelledby="ai-plan-title">
+              <div>
+                <p class="eyebrow">October 31 preliminary mode</p>
+                <h3 id="ai-plan-title">Rules-based practice path</h3>
+                <p class="ai-status">The preliminary demo uses local rules only. Product AI is paused until the team revisits it after October 31; this demo makes no external AI API request.</p>
+              </div>
+            </section>
+            <div class="source-note">
+              <span class="source-icon" aria-hidden="true">↳</span>
+              <p>Four skill areas overlap with occupation-specific titles in Bangladesh’s NSDA Data Science–Analytics and Big Data standard. A title match does not verify the tasks or prove local employer demand; we still need practitioner, learner, and job-posting review. <a href="https://nsda.portal.gov.bd/pages/static-pages/6922e026933eb65569e25b6f" target="_blank" rel="noreferrer">View NSDA catalog</a>.</p>
+            </div>
+            <section id="followup-module" class="followup-module" hidden aria-labelledby="followup-title">
+              <div class="followup-heading">
+                <div>
+                  <p class="eyebrow">After you practice</p>
+                  <h3 id="followup-title">Try the second case check</h3>
+                </div>
+                <span class="parallel-badge">Second case</span>
+              </div>
+              <p class="followup-intro">After a practice task, answer the same four types of questions using a different fictional dataset. These cases have not been reviewed for equal difficulty.</p>
+              <label class="practice-confirm" for="practice-completed">
+                <input id="practice-completed" type="checkbox" />
+                <span>I completed a guided lesson or practice task and saved my practice notes.</span>
+              </label>
+              <button id="open-followup" class="button button-secondary" type="button" disabled>Open follow-up case</button>
+              <p id="followup-message" class="form-message" role="status" aria-live="polite"></p>
+              <div id="followup-assessment-wrap" hidden>
+                <form id="followup-assessment" class="question-list followup-questions">
+                  <div class="task-heading followup-data-heading">
+                    <p class="task-intro">Use each row as shown for the total; flag the repeated ID for review.</p>
+                    <a href="../data/sample_orders_followup.csv" download>Download follow-up data ↓</a>
+                  </div>
+                  <fieldset class="quiz-question">
+                    <legend>1. Which product has the highest total revenue among rows with known units?</legend>
+                    <div class="quiz-options">
+                      <label><input type="radio" name="product" value="mango" /><span>Mango</span></label>
+                      <label><input type="radio" name="product" value="lentils" /><span>Lentils</span></label>
+                      <label><input type="radio" name="product" value="rice" /><span>Rice</span></label>
+                    </div>
+                  </fieldset>
+                  <fieldset class="quiz-question">
+                    <legend>2. What is that product’s total known revenue in BDT?</legend>
+                    <label class="answer-label" for="followup-revenue">Revenue (BDT)</label>
+                    <input class="number-answer" id="followup-revenue" name="revenue" type="number" min="0" step="1" inputmode="numeric" />
+                  </fieldset>
+                  <fieldset class="quiz-question">
+                    <legend>3. What is the safest first step when you find a blank region and a repeated order ID?</legend>
+                    <div class="quiz-options quiz-options-stacked">
+                      <label><input type="radio" name="data-quality" value="review" /><span>Flag and review the blank region and repeated order ID; document the decision.</span></label>
+                      <label><input type="radio" name="data-quality" value="drop" /><span>Delete every row that looks unusual without checking.</span></label>
+                      <label><input type="radio" name="data-quality" value="zero" /><span>Replace all missing values with zero without recording it.</span></label>
+                    </div>
+                  </fieldset>
+                  <fieldset class="quiz-question">
+                    <legend>4. Which chart is a good first choice for comparing revenue by product?</legend>
+                    <div class="quiz-options">
+                      <label><input type="radio" name="chart" value="bar" /><span>Bar chart</span></label>
+                      <label><input type="radio" name="chart" value="line" /><span>Line chart</span></label>
+                      <label><input type="radio" name="chart" value="pie" /><span>Pie chart</span></label>
+                    </div>
+                  </fieldset>
+                </form>
+                <button id="submit-followup" class="button button-primary" type="button">Score my follow-up case</button>
+              </div>
+            </section>
+          </section>
+        </div>
+
+        <section class="panel checkin-panel" aria-labelledby="checkin-title">
+          <div class="checkin-copy">
+            <div class="section-heading">
+              <div class="step-number step-number-gold">04</div>
+              <div>
+                <p class="eyebrow">After your practice sprint</p>
+                <h2 id="checkin-title">Compare your progress</h2>
+              </div>
+            </div>
+            <p>The case score compares four fixed answers from two synthetic cases that have not been reviewed for equal difficulty. The rating comparison below is self-reported. Neither is a validated hiring assessment.</p>
+          </div>
+          <div class="checkin-actions">
+            <button id="compare-progress" class="button button-secondary" type="button">Compare with baseline</button>
+            <button id="clear-baseline" class="text-button" type="button">Clear saved baseline</button>
+          </div>
+          <div id="task-comparison-output" class="task-comparison-output" role="status" aria-live="polite"></div>
+          <div id="comparison-output" class="comparison-output" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="data-card" aria-labelledby="practice-data-title">
+          <div class="data-icon" aria-hidden="true">▤</div>
+          <div>
+            <p class="eyebrow">Optional practice data</p>
+            <h2 id="practice-data-title">Practice with sample sales data</h2>
+            <p>This synthetic dataset includes a missing value and a repeated order ID for data-cleaning practice. It contains no real customer information.</p>
+          </div>
+          <a class="button button-dark" href="../data/sample_orders.csv" download>Get sample CSV <span aria-hidden="true">↓</span></a>
+        </section>
+
+        <footer class="footer">
+          <span>SkillBridge · learning prototype</span>
+          <span>Ratings and answers stay in this browser. Lesson notes are saved here and can also be downloaded. The October 31 demo sends nothing to an AI service.</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

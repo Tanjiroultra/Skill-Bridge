@@ -1,0 +1,13 @@
+order_id,order_date,region,product,units,unit_price_bdt
+BD-1001,2026-02-01,Dhaka,Tea,12,45
+BD-1002,2026-02-02,Chattogram,Biscuits,8,30
+BD-1003,2026-02-03,Rajshahi,Tea,10,45
+BD-1004,2026-02-04,Khulna,Rice,7,68
+BD-1005,2026-02-05,Dhaka,Biscuits,15,30
+BD-1006,2026-02-06,Chattogram,Tea,11,45
+BD-1007,2026-02-07,,Rice,6,68
+BD-1008,2026-02-08,Rajshahi,Tea,,45
+BD-1009,2026-02-09,Khulna,Biscuits,9,30
+BD-1010,2026-02-10,Dhaka,Rice,8,68
+BD-1010,2026-02-11,Chattogram,Tea,5,45
+BD-1012,2026-02-12,Rajshahi,Biscuits,13,30
