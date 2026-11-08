@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="styles.css">
 
     <script src="careers/cpp.js" defer></script>
+    <script src="careers/cpp-questions.js" defer></script>
     <script src="cpp-app.js" defer></script>
 </head>
 
@@ -50,11 +51,71 @@
                 </p>
 
                 <div id="cpp-skills-list" class="skills-list"></div>
+                <button
+    id="save-cpp-ratings"
+    class="button button-primary"
+    type="button"
+>
+    Save My Skill Ratings
+</button>
+
+<p id="cpp-rating-status" role="status"></p>
 
             </section>
+        
+            <section class="panel" aria-labelledby="cpp-assessment-title">
+
+    <h2 id="cpp-assessment-title">
+        C++ Baseline Knowledge Assessment
+    </h2>
+
+    <p>
+        Answer four questions to evaluate your starting
+        knowledge of software engineering fundamentals.
+    </p>
+
+    <form id="cpp-assessment-form">
+
+        <div id="cpp-questions"></div>
+
+        <button type="submit" class="button button-primary">
+    Submit Assessment
+         </button>
+
+    </form>
+
+    <div id="cpp-assessment-result" role="status"></div>
+
+</section>
+        
         </main>
 
     </div>
 </body>
+
+<section class="panel" aria-labelledby="cpp-plan-title">
+
+    <h2 id="cpp-plan-title">
+        Your Personalized Learning Path
+    </h2>
+
+    <p>
+        Generate a practice plan based on your saved
+        skill ratings and knowledge assessment.
+    </p>
+
+    <button
+        id="generate-cpp-plan"
+        class="button button-primary"
+        type="button"
+    >
+        Generate My Learning Path
+    </button>
+
+    <p id="cpp-plan-status" role="status"></p>
+
+    <div id="cpp-plan-output"></div>
+
+</section>
 
 </html>
