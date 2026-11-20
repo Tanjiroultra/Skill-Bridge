@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { reviewCppCode } from "./services/cpp-review.mjs";
 import { generateCppPlan } from "./services/cpp-ai.mjs";
 import { createAiLimits } from './services/ai-limits.mjs';
+import { logCppAiFailure } from './services/ai-diagnostics.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(PROJECT_DIR, 'prototype');
@@ -290,6 +291,7 @@ const server = createServer(async (request, response) => {
 
     } catch (error) {
 
+        logCppAiFailure('/api/cpp/review', error);
         sendAiError(response, error);
     } finally { release?.(); }
 
@@ -308,6 +310,7 @@ const server = createServer(async (request, response) => {
 
     } catch (error) {
 
+        logCppAiFailure('/api/cpp/plan', error);
         sendAiError(response, error);
     } finally { release?.(); }
 

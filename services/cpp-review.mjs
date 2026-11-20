@@ -1,3 +1,5 @@
+import { tagAiFailure, diagnosticFetch, diagnosticResponseJson } from './ai-diagnostics.mjs';
+
 const VALID_SKILLS = [
     "cpp_basics",
     "dsa",
@@ -64,13 +66,13 @@ export async function reviewCppCode(data, beforeRequest = () => {}) {
     if (!apiKey) {
         throw Object.assign(
             new Error("AI review is not configured."),
-            { statusCode: 503 }
+            { statusCode: 503, aiFailureCategory: 'missing_api_key' }
         );
     }
 
     // Send the learner's solution to GroqCloud
     beforeRequest();
-    const response = await fetch(
+    const response = await diagnosticFetch(
         "https://api.groq.com/openai/v1/chat/completions",
         {
             method: "POST",
@@ -163,18 +165,19 @@ Return the requested JSON structure.
                     : `AI review failed (HTTP ${response.status}).`
             ),
             {
-                statusCode: response.status === 429 ? 503 : 502
+                statusCode: response.status === 429 ? 503 : 502,
+                aiFailureCategory: 'upstream_http', upstreamStatus: response.status
             }
         );
     }
 
-    const result = await response.json();
+    const result = await diagnosticResponseJson(response);
 
     const content =
-        result.choices?.[0]?.message?.content;
+        result?.choices?.[0]?.message?.content;
 
     if (!content) {
-        throw new Error("AI returned an empty review.");
+        throw tagAiFailure(new Error("AI returned an empty review."), 'output_validation', response.status);
     }
 
     let review;
@@ -182,18 +185,18 @@ Return the requested JSON structure.
     try {
         review = JSON.parse(content);
     } catch {
-        throw new Error("AI returned invalid JSON.");
+        throw tagAiFailure(new Error("AI returned invalid JSON."), 'invalid_json', response.status);
     }
 
     // Validate the model's output
     for (const field of Object.keys(REVIEW_SCHEMA.properties)) {
 
         if (
-            typeof review[field] !== "string" ||
+            !review || typeof review[field] !== "string" ||
             !review[field].trim() ||
             review[field].length > 1200
         ) {
-            throw new Error("AI returned invalid feedback.");
+            throw tagAiFailure(new Error("AI returned invalid feedback."), 'output_validation', response.status);
         }
     }
 

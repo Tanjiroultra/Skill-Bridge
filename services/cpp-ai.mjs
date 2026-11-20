@@ -1,4 +1,5 @@
 import CppAssessment from '../prototype/cpp-assessment.js';
+import { tagAiFailure, diagnosticFetch, diagnosticResponseJson } from './ai-diagnostics.mjs';
 const SKILLS = {
     cpp_basics: "C++ Fundamentals",
     dsa: "Data Structures & Algorithms",
@@ -110,7 +111,7 @@ export async function generateCppPlan(data, beforeRequest = () => {}) {
     if (!apiKey) {
         throw Object.assign(
             new Error("Groq API key is not configured."),
-            { statusCode: 503 }
+            { statusCode: 503, aiFailureCategory: 'missing_api_key' }
         );
     }
 
@@ -134,7 +135,7 @@ export async function generateCppPlan(data, beforeRequest = () => {}) {
     }));
 
     beforeRequest();
-    const response = await fetch(
+    const response = await diagnosticFetch(
         "https://api.groq.com/openai/v1/chat/completions",
         {
             method: "POST",
@@ -266,16 +267,16 @@ Do not claim the learner is job-ready or has mastered a skill.
                     ? "Groq rate limit reached. Try again later."
                     : `Groq request failed (HTTP ${response.status}).`
             ),
-            { statusCode: response.status === 429 ? 503 : 502 }
+            { statusCode: response.status === 429 ? 503 : 502, aiFailureCategory: 'upstream_http', upstreamStatus: response.status }
         );
     }
 
-    const result = await response.json();
+    const result = await diagnosticResponseJson(response);
 
-    const content = result.choices?.[0]?.message?.content;
+    const content = result?.choices?.[0]?.message?.content;
 
     if (!content) {
-        throw new Error("The AI returned an empty response.");
+        throw tagAiFailure(new Error("The AI returned an empty response."), 'output_validation', response.status);
     }
 
     let plan;
@@ -283,16 +284,16 @@ Do not claim the learner is job-ready or has mastered a skill.
     try {
         plan = JSON.parse(content);
     } catch {
-        throw new Error("The AI returned invalid JSON.");
+        throw tagAiFailure(new Error("The AI returned invalid JSON."), 'invalid_json', response.status);
     }
 
     if (
-        typeof plan.summary !== "string" ||
+        !plan || typeof plan.summary !== "string" ||
         plan.summary.length > 1000 ||
         !Array.isArray(plan.tasks) ||
         plan.tasks.length !== 3
     ) {
-        throw new Error("The AI returned an invalid learning plan.");
+        throw tagAiFailure(new Error("The AI returned an invalid learning plan."), 'output_validation', response.status);
     }
 
     const usedSkills = new Set();
@@ -300,7 +301,7 @@ Do not claim the learner is job-ready or has mastered a skill.
     for (const task of plan.tasks) {
 
         if (
-            !SKILL_IDS.includes(task.skill_id) ||
+            !task || !SKILL_IDS.includes(task.skill_id) ||
             usedSkills.has(task.skill_id) ||
             typeof task.title !== "string" ||
             typeof task.detail !== "string" ||
@@ -312,7 +313,7 @@ Do not claim the learner is job-ready or has mastered a skill.
             task.detail.length > 700 ||
             task.proof.length > 300
         ) {
-            throw new Error("The AI returned an invalid exercise.");
+            throw tagAiFailure(new Error("The AI returned an invalid exercise."), 'output_validation', response.status);
         }
 
         usedSkills.add(task.skill_id);
