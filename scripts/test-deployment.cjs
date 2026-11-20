@@ -24,7 +24,7 @@ async function start(env={}) {
         ...address,
         logs:()=>logs+errors,
         calls:()=>logs.split('MOCK_UPSTREAM_CALL').length-1,
-        get:route=>fetch(`http://127.0.0.1:${address.port}${route}`),
+        get:(route,options)=>fetch(`http://127.0.0.1:${address.port}${route}`,options),
         post:(route,body)=>fetch(`http://127.0.0.1:${address.port}${route}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
         close:()=>new Promise(resolve=>{child.once('exit',resolve);child.kill();})
     };
@@ -88,9 +88,23 @@ async function start(env={}) {
             for(const route of ['/','/cpp.html','/cpp-roadmap.html','/cpp-lesson.html?skill=git','/cpp-assessment.js','/cpp-theme.js','/lesson.html?skill=business','/app.js','/data/sample_orders.csv']){
                 const response=await s.get(route);assert.equal(response.status,200,route);
             }
-            const home=await (await s.get('/')).text();assert.match(home,/href="cpp.html#assessment"/);assert.match(home,/href="cpp-roadmap.html"/);assert.match(home,/Entry-level data analyst/);
+            const home=await (await s.get('/index.html')).text();assert.match(home,/href="cpp.html#assessment"/);assert.match(home,/href="cpp-roadmap.html"/);assert.match(home,/Entry-level data analyst/);
             for(const route of ['/.env','/.git/config','/services/cpp-ai.mjs','/server.mjs','/data/../.env'])assert.equal((await s.get(route)).status,404,route);
             assert.equal((await s.post('/api/cpp/plan',expanded)).status,503);assert.equal(s.calls(),0);
+        }finally{await s.close();}
+    });
+    await test('root redirects to Software Engineer roadmap while explicit Data Analyst and C++ pages remain accessible',async()=>{
+        const s=await start();try{
+            for(const route of ['/','/?judge=demo']){
+                const response=await s.get(route,{redirect:'manual'});
+                assert.equal(response.status,302);
+                assert.equal(response.headers.get('location'),'/cpp-roadmap.html');
+                assert.equal(response.headers.get('cache-control'),'no-store');
+            }
+            const redirected=await s.get('/');assert.equal(redirected.status,200);assert.ok(redirected.url.endsWith('/cpp-roadmap.html'));
+            const analystPage=await s.get('/index.html',{redirect:'manual'});assert.equal(analystPage.status,200);assert.match(await analystPage.text(),/Entry-level data analyst/);
+            for(const route of ['/cpp.html','/cpp-roadmap.html','/cpp-lesson.html?skill=git'])assert.equal((await s.get(route,{redirect:'manual'})).status,200);
+            assert.equal(s.calls(),0);
         }finally{await s.close();}
     });
     await test('tracked files and publishable frontend contain no credentials or hardcoded local request URLs',()=>{

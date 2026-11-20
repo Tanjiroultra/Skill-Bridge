@@ -340,6 +340,12 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  if (pathname === '/') {
+    response.writeHead(302, { Location: '/cpp-roadmap.html', 'Cache-Control': 'no-store' });
+    response.end();
+    return;
+  }
+
   await serveStatic(pathname, response);
 });
 

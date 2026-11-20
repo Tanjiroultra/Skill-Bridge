@@ -49,7 +49,7 @@ Rate/concurrency rejections return HTTP `429`, a readable `{error}` and `Retry-A
 
 ## Judge entry points and learner data
 
-- `/` retains Data Analyst and now has direct Software Engineer assessment and roadmap links.
+- `/` redirects to `/cpp-roadmap.html`; `/index.html` retains Data Analyst with direct Software Engineer assessment and roadmap links.
 - `/cpp.html#assessment` starts the expanded diagnostic.
 - `/cpp-roadmap.html` opens the Software Engineer career journey.
 - `/cpp.html#practice` opens generated exercises; `/cpp.html#progress` opens progress.
