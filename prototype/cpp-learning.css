@@ -1,0 +1,48 @@
+.cpp-learning .panel { margin: 20px 0; }
+.cpp-learning .lesson-block { margin: 18px 0; }
+.cpp-learning .lesson-block p, .cpp-learning .lesson-block li { font-size: 14px; line-height: 1.7; }
+.cpp-learning .lesson-block pre { font-size: 13px; }
+.cpp-learning h1 { font-size: clamp(26px, 4vw, 38px); margin: 14px 0; }
+.cpp-learning h2 { margin-top: 22px; }
+.cpp-learning fieldset { min-width: 0; }
+.cpp-learning #lesson-check-fields { border: 0; padding: 0; }
+.cpp-learning .lesson-options label { font-size: 14px; }
+.cpp-learning button { margin: 8px 8px 8px 0; }
+#cpp-plan-output .skill-card { margin: 16px 0; }
+#cpp-plan-output .skill-card p { margin: 10px 0; }
+#cpp-ai-exercises { margin-top: 30px; }
+[hidden] { display: none !important; }
+.diagnostic-group { margin: 24px 0; }
+.diagnostic-code { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 Consolas, monospace; padding: 12px; background: #f3f6f2; border-radius: 8px; }
+.diagnostic-group .skill-card { margin: 16px 0; }
+.diagnostic-group .lesson-options label { font-size: 14px; }
+#diagnostic-meter { width: min(100%, 400px); accent-color: var(--green); }
+#expanded-baseline-select { max-width: 100%; padding: 10px; }
+
+/* Keep semantic legends inside cards instead of cutting through their borders. */
+.cpp-platform fieldset.skill-card,
+.cpp-platform fieldset.lesson-check { min-inline-size: 0; box-sizing: border-box; width: 100%; padding: 16px; }
+.cpp-platform fieldset.skill-card > legend,
+.cpp-platform fieldset.lesson-check > legend {
+    float: left; box-sizing: border-box; width: 100%; max-width: 100%;
+    padding: 0; margin: 0 0 12px; line-height: 1.6; font-weight: 750;
+    white-space: normal; overflow-wrap: anywhere;
+}
+.cpp-platform fieldset.skill-card > legend + *,
+.cpp-platform fieldset.lesson-check > legend + * { clear: both; }
+.cpp-platform fieldset .rating-options,
+.cpp-platform fieldset .lesson-options { gap: 10px; }
+.cpp-platform fieldset label { line-height: 1.6; }
+.cpp-platform fieldset label span { min-width: 0; overflow-wrap: anywhere; }
+.cpp-platform fieldset pre { max-width: 100%; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.cpp-platform .ai-loading {
+    display: inline-block; width: 20px; height: 20px; margin: 12px 8px 0 0;
+    border: 3px solid var(--line); border-top-color: var(--accent, var(--green));
+    border-radius: 50%; animation: cpp-loading 1s linear infinite;
+}
+@keyframes cpp-loading { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cpp-platform .ai-loading { animation: none; } }
+.cpp-platform .regeneration-prompt { padding: 18px; margin: 18px 0; border: 2px solid var(--accent, var(--green)); border-radius: 12px; background: var(--card); }
+.cpp-platform #cpp-ai-history { margin-top: 24px; }
+.cpp-platform #cpp-ai-history > summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+.cpp-platform #cpp-ai-history pre { padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border-radius: 8px; }

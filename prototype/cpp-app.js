@@ -221,7 +221,7 @@ function renderCppQuestions() {
         }).join("");
 }
 
-renderCppQuestions();
+if (typeof CppAssessment === "undefined") renderCppQuestions();
 
 const assessmentForm = document.querySelector("#cpp-assessment-form");
 
@@ -230,6 +230,7 @@ const assessmentResult = document.querySelector("#cpp-assessment-result");
 assessmentForm.addEventListener("submit", function(event) {
 
     event.preventDefault();
+    if (typeof CppAssessment !== "undefined") return;
 
     let score = 0;
     const missing = [];
@@ -379,24 +380,6 @@ assessmentResult.insertAdjacentHTML(
 
 });
 
-const CPP_PRACTICE_TASKS = {
-    cpp_basics:
-        "Write a C++ program demonstrating references and pointers. " +
-        "Explain how modifying a value through a reference affects the original variable.",
-
-    dsa:
-        "Solve a binary search problem in C++. " +
-        "Explain your algorithm's time complexity and test edge cases.",
-
-    debugging:
-        "Find and correct an out-of-bounds error in a C++ vector loop. " +
-        "Write three test cases to verify your correction.",
-
-    git:
-        "Create a Git repository, create a feature branch, " +
-        "make a commit, and explain the purpose of each command."
-};
-
 const generatePlanButton =
     document.querySelector("#generate-cpp-plan");
 
@@ -407,92 +390,200 @@ const planOutput =
     document.querySelector("#cpp-plan-output");
 
 
-generatePlanButton.addEventListener("click", () => {
+generatePlanButton.addEventListener("click", () => { renderCppSubjectRoadmap(); });
 
-    let ratingsData;
-    let baselineData;
+const aiPlanButton = document.querySelector("#generate-cpp-ai-plan");
+const aiPlanStatus = document.querySelector("#cpp-ai-plan-status");
+const aiPlanOutput = document.querySelector("#cpp-ai-plan-output");
 
-    try {
-        ratingsData = JSON.parse(
-            localStorage.getItem(CPP_STORAGE_KEY)
-        );
+const CPP_AI_PLAN_KEY = "skillbridge.cpp.aiPlan.v1";
+const CPP_AI_HISTORY_KEY = "skillbridge.cpp.aiHistory.v1";
+const regenerateButton = document.querySelector("#regenerate-cpp-exercises");
+const regenerationPrompt = document.querySelector("#cpp-regeneration-prompt");
+const confirmRegeneration = document.querySelector("#confirm-cpp-regeneration");
+const cancelRegeneration = document.querySelector("#cancel-cpp-regeneration");
+const aiLoading = document.querySelector("#cpp-ai-loading");
+const aiHistory = document.querySelector("#cpp-ai-history");
+let cppActiveAiPlan = null;
+let cppAiRequestPending = false;
 
-        baselineData = JSON.parse(
-            localStorage.getItem("skillbridge.cpp.baseline.v1")
-        );
-
-    } catch (error) {
-        planStatus.textContent =
-            "Unable to read your saved assessment data.";
-        return;
-    }
-
-    // Check whether the required information exists
-    if (!baselineData || !Array.isArray(baselineData.results)) {
-        planStatus.textContent =
-            "Please complete and save your baseline assessment first.";
-        return;
-    }
-
-    if (
-        !ratingsData?.ratings ||
-        !CPP_CAREER.skills.every(skill =>
-            [0, 1, 2, 3].includes(ratingsData.ratings[skill.id])
-        )
-    ) {
-        planStatus.textContent =
-            "Please save all four skill ratings first.";
-        return;
-    }
-
-    // Identify competencies with incorrect assessment answers
-    const incorrectSkills = new Set(
-        baselineData.results
-            .filter(result => result.isCorrect === false)
-            .map(result => result.skillId)
-    );
-
-    // Prioritize incorrect answers, then lower confidence ratings
-    const rankedSkills = [...CPP_CAREER.skills].sort((a, b) => {
-
-        const aIncorrect = Number(incorrectSkills.has(a.id));
-        const bIncorrect = Number(incorrectSkills.has(b.id));
-
-        return (
-            bIncorrect - aIncorrect ||
-            ratingsData.ratings[a.id] - ratingsData.ratings[b.id]
-        );
+function validCppAiPlan(plan) {
+    return !!plan && typeof plan.summary === "string" && Array.isArray(plan.tasks) && plan.tasks.length === 3 &&
+        plan.tasks.every(t => t && CPP_CAREER.skills.some(s => s.id === t.skill_id) &&
+            [t.title,t.detail,t.proof].every(value => typeof value === "string" && value.trim()));
+}
+function updateCppAiControls() {
+    aiPlanButton.disabled = cppAiRequestPending;
+    regenerateButton.disabled = cppAiRequestPending;
+    confirmRegeneration.disabled = cppAiRequestPending;
+    cancelRegeneration.disabled = cppAiRequestPending;
+    regenerateButton.hidden = !cppActiveAiPlan;
+    aiLoading.hidden = !cppAiRequestPending;
+    aiPlanButton.textContent = cppAiRequestPending ? "Generating your personalized exercises…" : cppActiveAiPlan ? "View My Exercises" : "Generate AI Practice Exercises";
+    aiPlanOutput.setAttribute?.("aria-busy", String(cppAiRequestPending));
+}
+function scrollCppExercisesIntoView() {
+    const header = document.querySelector(".sticky-platform-header");
+    aiPlanOutput.style.scrollMarginTop = ((header?.getBoundingClientRect?.().height || 80) + 20) + "px";
+    aiPlanOutput.focus?.({preventScroll:true});
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    aiPlanOutput.scrollIntoView?.({behavior:reduced ? "instant" : "smooth",block:"start"});
+}
+function readCppAiHistory() {
+    const raw = localStorage.getItem(CPP_AI_HISTORY_KEY);
+    if (raw === null) return [];
+    const history = JSON.parse(raw);
+    if (!Array.isArray(history) || !history.every(item => item && validCppAiPlan(item.plan) && Array.isArray(item.drafts) && typeof item.archivedAt === "string")) throw Error("Previous exercise history could not be read. Existing records have been kept.");
+    return history;
+}
+function renderCppAiHistory() {
+    aiHistory.replaceChildren();
+    const history = readCppAiHistory();
+    aiHistory.hidden = history.length === 0;
+    if (!history.length) return;
+    const summary = document.createElement("summary");summary.textContent = "Previous exercise sets (" + history.length + ")";aiHistory.appendChild(summary);
+    history.forEach(item => {
+        const section = document.createElement("section");section.className = "skill-card";
+        const heading = document.createElement("h3");heading.textContent = "Archived " + new Date(item.archivedAt).toLocaleString();section.appendChild(heading);
+        item.plan.tasks.forEach((task,index) => {
+            const title = document.createElement("h4");title.textContent = task.title;section.appendChild(title);
+            const instructions = document.createElement("p");instructions.textContent = task.detail;section.appendChild(instructions);
+            for (const [label, value] of [["Saved solution",item.work?.planSignature === JSON.stringify(item.plan) ? item.work.solutions?.[index] : null],["Workspace draft",item.drafts[index]]]) {
+                if (typeof value !== "string" || !value.trim()) continue;
+                const caption = document.createElement("p");caption.textContent = label;section.appendChild(caption);
+                const code = document.createElement("pre");code.textContent = value;section.appendChild(code);
+            }
+        });
+        aiHistory.appendChild(section);
     });
-
-    const selectedSkills = rankedSkills.slice(0, 3);
-
-    // Display the learning plan
-    planOutput.innerHTML = selectedSkills.map((skill, index) => `
-        <article class="skill-card">
-
-            <h3>
-                Step ${index + 1}: ${escapeHtml(skill.name)}
-            </h3>
-
-            <p>
-                <strong>Why this skill?</strong>
-                ${
-                    incorrectSkills.has(skill.id)
-                        ? "You missed its baseline assessment question."
-                        : "Your self-rating suggests further practice."
-                }
-            </p>
-
-            <p>
-                <strong>Practice task:</strong>
-                ${escapeHtml(CPP_PRACTICE_TASKS[skill.id])}
-            </p>
-
-        </article>
-    `).join("");
-
-    planStatus.textContent =
-        "Your practice plan is ready. " +
-        "This preview uses fixed rules, not AI.";
-
+}
+function archiveCppAiWork() {
+    if (!cppActiveAiPlan) return;
+    const history = readCppAiHistory();
+    const rawWork = localStorage.getItem("skillbridge.cpp.work.v1");
+    let work = null;
+    try { work = rawWork === null ? null : JSON.parse(rawWork); } catch { throw Error("Saved solutions could not be read. Regeneration was stopped to preserve them."); }
+    const drafts = Array.from(aiPlanOutput.querySelectorAll("textarea")).map(editor => editor.value);
+    history.push({plan:cppActiveAiPlan,work,drafts,archivedAt:new Date().toISOString()});
+    // Archive succeeds before the current plan is replaced. The active solution key is never deleted.
+    localStorage.setItem(CPP_AI_HISTORY_KEY, JSON.stringify(history));
+}
+aiPlanButton.addEventListener("click", () => {
+    if (cppAiRequestPending) return;
+    if (cppActiveAiPlan) { scrollCppExercisesIntoView(); return; }
+    return generateCppAiExercises(false);
 });
+regenerateButton.addEventListener("click", () => {
+    if (cppAiRequestPending || !cppActiveAiPlan) return;
+    regenerationPrompt.hidden = false;
+    confirmRegeneration.focus?.();
+});
+cancelRegeneration.addEventListener("click", () => { if (!cppAiRequestPending) {regenerationPrompt.hidden=true;regenerateButton.focus?.();} });
+confirmRegeneration.addEventListener("click", () => {
+    if (cppAiRequestPending || regenerationPrompt.hidden || !cppActiveAiPlan) return;
+    return generateCppAiExercises(true);
+});
+async function generateCppAiExercises(regenerate) {
+    if (cppAiRequestPending) return;
+    cppAiRequestPending = true;
+    updateCppAiControls();
+    aiPlanStatus.textContent = "Generating your personalized exercises…";
+    try {
+        const ratingsData = JSON.parse(localStorage.getItem(CPP_STORAGE_KEY));
+        let baselineData = JSON.parse(localStorage.getItem("skillbridge.cpp.baseline.v1"));
+        if (typeof CppAssessment !== "undefined") baselineData = CppAssessment.latestBaseline(CppAssessment.read()) || baselineData;
+        if (!ratingsData?.ratings || !baselineData?.results) throw Error("Please save your skill ratings and complete the baseline assessment first.");
+        const stored = localStorage.getItem(CPP_AI_PLAN_KEY);
+        if (stored !== null && !validCppAiPlan(JSON.parse(stored)?.plan)) throw Error("Saved plan data is invalid. Existing records were kept; generation was stopped.");
+        // Read history before making a request, so corrupt history cannot trigger a paid replacement request.
+        if (regenerate) readCppAiHistory();
+        const requestData = baselineData.assessmentVersion === 2
+            ? {ratings:ratingsData.ratings,assessment:baselineData}
+            : {ratings:ratingsData.ratings,results:baselineData.results.map(result=>({skillId:result.skillId,isCorrect:result.isCorrect}))};
+        const response = await fetch("/api/cpp/plan", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestData)});
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || "AI exercise generation failed.");
+        if (!validCppAiPlan(data.plan)) throw Error("The server returned an invalid exercise plan.");
+        if (regenerate) archiveCppAiWork();
+        localStorage.setItem(CPP_AI_PLAN_KEY, JSON.stringify({plan:data.plan,generatedAt:new Date().toISOString()}));
+        cppActiveAiPlan = data.plan;
+        renderCppAiPlan(data.plan);
+        regenerationPrompt.hidden = true;
+        aiPlanStatus.textContent = "Your personalized exercises are ready. Select View My Exercises to return to them." + (regenerate ? " Previous solutions and drafts are available in Previous exercise sets." : "");
+        try { renderCppAiHistory(); } catch { /* A saved current plan remains usable if history cannot be displayed. */ }
+        scrollCppExercisesIntoView();
+    } catch (error) {
+        aiPlanStatus.textContent = "Unable to generate exercises: " + error.message + (cppActiveAiPlan ? " Your previous exercises and solutions are unchanged." : " Please try again.");
+    } finally {
+        cppAiRequestPending = false;
+        updateCppAiControls();
+    }
+}
+
+function renderCppAiPlan(plan) {
+
+    aiPlanOutput.replaceChildren();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Your AI Practice Exercises";
+
+    const summary = document.createElement("p");
+    summary.textContent = plan.summary;
+
+    aiPlanOutput.append(heading, summary);
+
+    plan.tasks.forEach((task, index) => {
+
+        const article = document.createElement("article");
+        article.className = "skill-card";
+
+        const title = document.createElement("h3");
+        title.textContent = `Exercise ${index + 1}: ${task.title}`;
+
+        article.appendChild(title);
+        const lessonLink = document.createElement("a");
+        lessonLink.href = "cpp-lesson.html?skill=" + encodeURIComponent(task.skill_id);
+        lessonLink.textContent = "Study this topic and check your understanding";
+        article.appendChild(lessonLink);
+
+        const skill = CPP_CAREER.skills.find(
+            skill => skill.id === task.skill_id
+        );
+
+        const fields = [
+            ["Competency", skill?.name ?? task.skill_id],
+            ["Instructions", task.detail],
+            ["Expected Deliverable", task.proof]
+        ];
+
+        fields.forEach(([label, value]) => {
+
+            const paragraph = document.createElement("p");
+
+            paragraph.style.whiteSpace = "pre-wrap";
+            paragraph.textContent = `${label}: ${value}`;
+
+            article.appendChild(paragraph);
+        });
+
+        aiPlanOutput.appendChild(article);
+    });
+    // Add a solution workspace under every exercise
+    addCppWorkspaces(plan, aiPlanOutput);
+}
+
+function restoreCppAiPlan() {
+    try {
+        const raw = localStorage.getItem(CPP_AI_PLAN_KEY);
+        if (raw !== null) {
+            const data = JSON.parse(raw);
+            if (!validCppAiPlan(data?.plan)) throw Error("Saved plan is invalid; existing records have been kept.");
+            renderCppAiPlan(data.plan);
+            cppActiveAiPlan = data.plan;
+            aiPlanStatus.textContent = "Your saved exercises are ready. Select View My Exercises.";
+        }
+        renderCppAiHistory();
+    } catch (error) { aiPlanStatus.textContent = "Unable to restore exercise data: " + error.message; }
+    updateCppAiControls();
+}
+restoreCppAiPlan();

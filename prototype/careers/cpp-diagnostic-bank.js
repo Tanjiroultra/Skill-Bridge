@@ -1,0 +1,58 @@
+// Each row is a matched baseline/follow-up pair; answer keys are local and deterministic.
+const CPP_DIAGNOSTIC_PAIRS = [
+    ['cpp.references', 'basic',
+        ['int a = 4; int b = a; b += 3; What is a?', ['4', '7', '3'], 0, 'b is an independent copy, so a stays 4.'],
+        ['int count = 9; int copy = count; copy -= 2; What is count?', ['7', '9', '2'], 1, 'Changing the copy does not modify count.']],
+    ['cpp.references', 'applied',
+        ['Which parameter makes addBonus modify the caller’s int?', ['int value', 'const int& value', 'int& value'], 2, 'A non-const reference aliases the caller’s object and permits modification.'],
+        ['void increase(int& n) { n += 2; }\nint score = 5; increase(score); What is score?', ['5', '7', 'Compilation error'], 1, 'The reference parameter updates score itself to 7.']],
+    ['cpp.flow', 'basic',
+        ['int sum = 0; for (int i = 1; i < 4; ++i) sum += i; What is sum?', ['10', '6', '4'], 1, 'The loop adds 1 + 2 + 3; i = 4 is excluded.'],
+        ['int total = 0; for (int i = 2; i < 5; ++i) total += i; What is total?', ['9', '14', '5'], 0, 'The loop adds 2 + 3 + 4 = 9.']],
+    ['cpp.flow', 'applied',
+        ['int classify(int n) { if (n < 0) return -1; if (n == 0) return 0; return 1; }\nWhat does classify(0) return?', ['-1', '1', '0'], 2, 'The second condition matches zero and returns 0 before the final return.'],
+        ['int fee(int age) { if (age < 6) return 0; if (age < 18) return 5; return 10; }\nWhat does fee(18) return?', ['5', '10', '0'], 1, '18 satisfies neither strict less-than condition, so the final return is 10.']],
+    ['dsa.search', 'basic',
+        ['Why is ordinary binary search invalid on [8, 2, 11, 5]?', ['Four values are too few', 'It requires ascending or descending sorted order matching its comparisons', 'It requires unique values'], 1, 'Without sorted order a comparison cannot rule out an entire half.'],
+        ['You need ascending-order binary search on [6, 1, 9, 3]. What must change first?', ['Make all values unique', 'Reverse it', 'Sort ascending, or choose a search that works on unsorted input'], 2, 'Ascending comparisons require ascending sorted input; linear search is an alternative.']],
+    ['dsa.search', 'applied',
+        ['With inclusive [low, high] on ascending data, values[mid] < target. What update discards impossible candidates?', ['low = mid + 1', 'low = mid', 'high = mid - 1'], 0, 'The middle value and smaller values cannot equal the larger target.'],
+        ['With inclusive [low, high] on ascending data, values[mid] > target. Which update is correct?', ['low = mid + 1', 'high = mid - 1', 'high = mid'], 1, 'Discard mid and everything larger by moving high below mid.']],
+    ['dsa.structures', 'basic',
+        ['You must process pending requests in arrival order. Which structure naturally fits?', ['Stack (LIFO)', 'Queue (FIFO)', 'Binary search'], 1, 'A FIFO queue processes the first request inserted before later requests.'],
+        ['An undo system must remove the most recent action first. Which structure fits?', ['Queue (FIFO)', 'Sorted array search', 'Stack (LIFO)'], 2, 'A LIFO stack removes the most recently pushed action first.']],
+    ['dsa.structures', 'applied',
+        ['For n values, a loop scans every value once and does constant work each time. Worst-case time?', ['O(1)', 'O(log n)', 'O(n)'], 2, 'One constant-cost step per value gives linear time.'],
+        ['Two nested loops each run n iterations independently and do constant work per pair. Time?', ['O(n²)', 'O(n)', 'O(log n)'], 0, 'There are n times n pairs, so time grows quadratically.']],
+    ['debug.bounds', 'basic',
+        ['std::vector<int> v = {2, 4, 6}; Which access is out of bounds?', ['v[0]', 'v[2]', 'v[3]'], 2, 'A size-three vector has indices 0, 1 and 2 only.'],
+        ['int a[2] = {5, 8}; Which access is out of bounds?', ['a[2]', 'a[1]', 'a[0]'], 0, 'A two-element array has only indices 0 and 1.']],
+    ['debug.bounds', 'applied',
+        ['An out-of-bounds vector operator[] access printed the expected value once. What can you conclude?', ['It is safe', 'It still has undefined behavior', 'It must crash next time'], 1, 'Undefined behavior can appear to work; no particular output or crash is guaranteed.'],
+        ['Which loop condition safely traverses a vector by index, including an empty vector?', ['i <= v.size()', 'i <= v.size() - 1', 'i < v.size()'], 2, 'Strict less-than excludes size(); subtracting one from an unsigned zero can wrap.']],
+    ['debug.tests', 'basic',
+        ['A sum function should work on vectors of any size. Which test set covers basic size boundaries?', ['Only {1,2,3}', '{}, {7}, and {1,2,3}', 'Three copies of {1,2,3}'], 1, 'Empty, one-element and multi-element inputs exercise different iteration counts.'],
+        ['A function returns the count of positive values. Which set covers size boundaries?', ['{}, {4}, and {-1,0,2}', 'Only {4,5}', 'Only positive vectors of size 3'], 0, 'This includes no elements, one element, and multiple elements with varied signs.']],
+    ['debug.tests', 'applied',
+        ['int maxValue(const std::vector<int>& v) { int best=0; for (int x:v) if(x>best) best=x; return best; }\nFor nonempty vectors, which case exposes the bad initialization?', ['{1,2}', '{0,2}', '{-5,-2}'], 2, 'All-negative input wrongly returns 0 instead of -2.'],
+        ['A search loop checks i < v.size()-1 and returns -1 otherwise. For v={3,8,12}, which target exposes a missed final element?', ['3', '12', '8'], 1, 'The condition excludes the last index, so the existing 12 is incorrectly missed.']],
+    ['git.snapshots', 'basic',
+        ['You save an edit to a tracked file. What selects that content for the next commit?', ['git add filename', 'git push', 'git status'], 0, 'git add stages the file’s current contents; saving alone does not stage them.'],
+        ['Which command previews changes staged for the next commit?', ['git diff', 'git diff --staged', 'git switch main'], 1, 'The staged diff compares the index to the current commit.']],
+    ['git.snapshots', 'applied',
+        ['You stage Version A, then edit and save Version B without adding again. What does commit record?', ['Version B', 'Both', 'Version A'], 2, 'Commit records the staged snapshot A; B remains an unstaged change.'],
+        ['You stage a fix, edit it again, and want the newest contents committed. What is needed before commit?', ['git add the file again', 'git push first', 'Nothing; staging tracks later edits automatically'], 0, 'Staging captures a snapshot; add again to replace it with the newest content.']],
+    ['git.branches', 'basic',
+        ['You are on main. Which command creates and switches to practice/search?', ['git merge practice/search', 'git switch -c practice/search', 'git push origin main'], 1, 'switch -c creates the branch and checks it out locally.'],
+        ['You are on main. Which command creates and switches to feature/tests?', ['git switch -c feature/tests', 'git switch main', 'git fetch'], 0, 'switch -c creates and switches to the named branch.']],
+    ['git.branches', 'applied',
+        ['You committed on a local feature branch. Has that alone uploaded it for teammates?', ['Yes, commit uploads automatically', 'Yes, if main exists', 'No; publishing requires a separate remote operation such as push'], 2, 'A commit is local; pushing to the intended remote publishes commits.'],
+        ['A teammate asks you to review a proposed feature before merging into main. What workflow fits?', ['Delete main', 'Publish the feature branch and open a pull request for review', 'Assume a local commit is visible remotely'], 1, 'A published feature branch and pull request allow review before integration.']]
+];
+const CPP_DIAGNOSTIC_BANK = Object.fromEntries(['baseline', 'followup'].map((form, formIndex) => [form,
+    CPP_DIAGNOSTIC_PAIRS.map(([topicId, difficulty, baseline, followup], i) => {
+        const [question, options, correctIndex, explanation] = formIndex ? followup : baseline;
+        const competencyId = topicId.startsWith('cpp.') ? 'cpp_basics' : topicId.startsWith('dsa.') ? 'dsa' : topicId.startsWith('debug.') ? 'debugging' : 'git';
+        return { id: `${form}-v2-${i + 1}`, pairId: `pair-${i + 1}`, itemVersion: 1, topicId, competencyId, difficulty, question, options, correctIndex, explanation };
+    })]));
+if (typeof module !== 'undefined') module.exports = CPP_DIAGNOSTIC_BANK;

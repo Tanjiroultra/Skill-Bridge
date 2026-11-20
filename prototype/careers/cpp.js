@@ -30,7 +30,7 @@ const CPP_CAREER = {
 
         {
             id: "git",
-            name: "Git & Development Workflow",
+            name: "Git & Version Control",
             description:
                 "Use version control to manage code changes and collaborate on software projects."
         }

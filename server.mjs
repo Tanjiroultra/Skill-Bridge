@@ -2,13 +2,19 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { reviewCppCode } from "./services/cpp-review.mjs";
+import { generateCppPlan } from "./services/cpp-ai.mjs";
+import { createAiLimits } from './services/ai-limits.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(PROJECT_DIR, 'prototype');
 const DATA_DIR = path.join(PROJECT_DIR, 'data');
 const PORT = Number(process.env.PORT || 4173);
+const HOST = process.env.HOST || (process.env.RENDER === 'true' || process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('PORT must be a valid TCP port.');
+const aiLimits = createAiLimits();
 const DEFAULT_MODEL = 'gpt-6-luna';
-const BODY_LIMIT = 4096;
+const BODY_LIMIT = 16384;
 
 const SKILLS = [
   {
@@ -79,6 +85,15 @@ function sendJson(response, statusCode, body) {
   response.end(JSON.stringify(body));
 }
 
+function sendAiError(response, error) {
+  const status = [400, 413, 429, 503].includes(error.statusCode) ? error.statusCode : 502;
+  if (error.demoLimit && error.retryAfter) response.setHeader('Retry-After', String(error.retryAfter));
+  // Never echo/log raw provider, network, credential or learner-submission errors.
+  const message = error.demoLimit || status === 400 || status === 413
+    ? error.message : 'AI is temporarily unavailable. Your saved work is unchanged. Please try again later.';
+  sendJson(response, status, { error: message });
+}
+
 async function readRequestJson(request) {
   const chunks = [];
   let byteCount = 0;
@@ -135,7 +150,7 @@ function validatePlan(plan, ratings) {
   return true;
 }
 
-async function createAiPlan(ratings) {
+async function createAiPlan(ratings, beforeRequest) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw Object.assign(new Error('AI is not configured. Use the local plan or configure an API key.'), { statusCode: 503 });
 
@@ -146,6 +161,7 @@ async function createAiPlan(ratings) {
     skills: SKILLS.map(skill => ({ ...skill, self_rating: ratings[skill.id] }))
   };
 
+  beforeRequest();
   let upstream;
   try {
     upstream = await fetch('https://api.openai.com/v1/responses', {
@@ -257,19 +273,59 @@ const server = createServer(async (request, response) => {
     });
     return;
   }
+  if (
+    request.method === "POST" &&
+    pathname === "/api/cpp/review"
+) {
+    let release;
+    try {
 
+        const data = await readRequestJson(request);
+
+        const review = await reviewCppCode(data, () => { release = aiLimits.reserve(); });
+
+        sendJson(response, 200, {
+            review
+        });
+
+    } catch (error) {
+
+        sendAiError(response, error);
+    } finally { release?.(); }
+
+    return;
+}
+   if (request.method === "POST" && pathname === "/api/cpp/plan") {
+    let release;
+    try {
+        const data = await readRequestJson(request);
+
+        const plan = await generateCppPlan(data, () => { release = aiLimits.reserve(); });
+
+        sendJson(response, 200, {
+            plan
+        });
+
+    } catch (error) {
+
+        sendAiError(response, error);
+    } finally { release?.(); }
+
+    return;
+}
   if (request.method === 'POST' && pathname === '/api/plan') {
+    let release;
     try {
       const body = await readRequestJson(request);
       if (!validateRatings(body?.ratings)) {
         sendJson(response, 400, { error: 'Choose a valid level for each of the four skill areas.' });
         return;
       }
-      const plan = await createAiPlan(body.ratings);
+      const plan = await createAiPlan(body.ratings, () => { release = aiLimits.reserve(); });
       sendJson(response, 200, { plan });
     } catch (error) {
-      sendJson(response, error.statusCode || 500, { error: error.message || 'The AI request failed.' });
-    }
+      sendAiError(response, error);
+    } finally { release?.(); }
     return;
   }
 
@@ -287,7 +343,7 @@ const server = createServer(async (request, response) => {
   await serveStatic(pathname, response);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`SkillBridge is running at http://127.0.0.1:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`SkillBridge is running at http://${HOST}:${server.address().port}`);
   console.log(`AI plan generation: ${process.env.OPENAI_API_KEY?.trim() ? 'enabled' : 'disabled (no API key configured)'}`);
 });

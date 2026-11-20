@@ -1,5 +1,7 @@
 # SkillBridge — working brief v0.2
 
+For the current Software Engineer public prototype, see the [Render deployment guide](DEPLOYMENT.md). The older discovery brief below is retained as project history.
+
 **Competition:** International AI Builders Congress 2026  
 **Showcase date:** December 26, 2026  
 **Status:** Early prototype. The team reports a preliminary submission deadline of October 31, 2026; confirm the exact checklist and cutoff in the participant dashboard. We have not yet tested with learners.

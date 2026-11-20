@@ -8,13 +8,26 @@
     <title>SkillBridge — C++ Career Track</title>
 
     <link rel="stylesheet" href="styles.css">
+    <script src="cpp-theme.js"></script>
 
     <script src="careers/cpp.js" defer></script>
+    <script src="careers/cpp-curriculum.js" defer></script>
+    <script src="careers/cpp-diagnostic-bank.js" defer></script>
+    <script src="cpp-assessment.js" defer></script>
     <script src="careers/cpp-questions.js" defer></script>
+    <script src="careers/cpp-lessons.js" defer></script>
+    <script src="cpp-workspace.js" defer></script>
     <script src="cpp-app.js" defer></script>
+    <script src="careers/cpp-followup.js" defer></script>
+    <script src="cpp-roadmap.js" defer></script>
+    <script src="cpp-diagnostic-ui.js" defer></script>
+    <link rel="stylesheet" href="cpp-learning.css">
+    <link rel="stylesheet" href="cpp-platform.css">
+    <script src="cpp-navigation.js" defer></script>
+    <script src="cpp-header.js" defer></script>
 </head>
 
-<body>
+<body class="cpp-platform">
     <div class="page-shell">
 
         <header class="topbar">
@@ -22,7 +35,7 @@
                 SkillBridge
             </a>
 
-            <span class="prototype-badge">C++ Career Track</span>
+            <button type="button" class="theme-toggle" data-theme-toggle>Dark mode</button>
         </header>
 
         <main>
@@ -70,12 +83,12 @@
     </h2>
 
     <p>
-        Answer four questions to evaluate your starting
-        knowledge of software engineering fundamentals.
+        Answer 16 questions across eight topics (about 15–20 minutes). Save your confidence ratings first. All answers are required. New attempts are saved separately; existing history is preserved.
     </p>
 
     <form id="cpp-assessment-form">
 
+        <p id="diagnostic-progress" role="status"></p><progress id="diagnostic-meter" max="16" value="0" aria-label="Baseline answers completed"></progress>
         <div id="cpp-questions"></div>
 
         <button type="submit" class="button button-primary">
@@ -88,20 +101,18 @@
 
 </section>
         
-        </main>
 
-    </div>
-</body>
+
+
 
 <section class="panel" aria-labelledby="cpp-plan-title">
 
     <h2 id="cpp-plan-title">
-        Your Personalized Learning Path
+        Your Recommended Subjects
     </h2>
 
     <p>
-        Generate a practice plan based on your saved
-        skill ratings and knowledge assessment.
+        Study your recommended subjects, check your understanding, then practise. Missed baseline questions take priority over confidence ratings.
     </p>
 
     <button
@@ -109,13 +120,63 @@
         class="button button-primary"
         type="button"
     >
-        Generate My Learning Path
+        Refresh My Subject Roadmap
     </button>
 
     <p id="cpp-plan-status" role="status"></p>
-
     <div id="cpp-plan-output"></div>
+    <h2 id="cpp-ai-exercises">Optional AI Practice Exercises</h2>
+    <p>These exercises supplement your guided lessons. Your subject roadmap is above.</p>
+    <button
+    id="generate-cpp-ai-plan"
+    class="button button-primary"
+    type="button"
+>
+    Generate AI Practice Exercises
+</button>
+
+<p>
+    AI generation sends your skill ratings and question outcomes
+    to GroqCloud. No name or email is required.
+</p>
+
+<span id="cpp-ai-loading" class="ai-loading" hidden aria-hidden="true"></span>
+<p id="cpp-ai-plan-status" role="status" aria-live="polite" aria-atomic="true"></p>
+<button id="regenerate-cpp-exercises" type="button" class="button button-secondary" hidden>Regenerate Exercises</button>
+<section id="cpp-regeneration-prompt" class="regeneration-prompt" aria-label="Confirm exercise regeneration" hidden>
+<h3>Replace this exercise set?</h3><p>Your current exercises may have saved solutions or unsaved drafts. Regeneration creates new exercises; previous saved solutions and current drafts will be archived below. Save important work before continuing.</p>
+<button id="confirm-cpp-regeneration" type="button" class="button button-primary">Confirm Regeneration</button><button id="cancel-cpp-regeneration" type="button" class="button button-secondary">Keep Current Exercises</button></section>
+
+<div id="cpp-ai-plan-output" tabindex="-1" role="region" aria-label="Your generated exercises"></div>
+<details id="cpp-ai-history" hidden></details>
+
+
 
 </section>
 
+<section id="legacy-followup-section" class="panel" aria-labelledby="cpp-followup-title">
+<p>Legacy four-question assessment history. This comparison is separate from the expanded diagnostic.</p>
+    <h2 id="cpp-followup-title">C++ Follow-up Knowledge Assessment</h2>
+    <p>After practising, answer four new questions on the same concepts as your baseline. All four answers are required. Your historical follow-up is preserved; an existing saved result will not be replaced.</p>
+    <p>Each assessment has only one question per competency. The questions cover comparable concepts but have not been calibrated for equal difficulty. Guessing, remembering feedback, and repeated attempts can affect scores. Changes do not prove mastery, learning gains, or job readiness. Self-ratings are separate from these knowledge checks. No C++ code is compiled or executed.</p>
+    <form id="cpp-followup-form">
+        <div id="cpp-followup-questions"></div>
+        <button type="submit" class="button button-primary">Submit Follow-up Assessment</button>
+    </form>
+    <p id="cpp-followup-status" role="status"></p>
+    <div id="cpp-followup-feedback"></div>
+    <h2>Your Progress Comparison</h2>
+    <div id="cpp-progress" role="status"></div>
+</section>
+<section class="panel" aria-labelledby="expanded-followup-title">
+<h2 id="expanded-followup-title">Expanded follow-up assessment</h2>
+<p>Complete an expanded baseline first. These 16 different questions cover the same topics and approximate difficulty, but have not been calibrated for equal difficulty. Score changes do not prove mastery or job readiness. Attempts and baselines are preserved.</p>
+<label for="expanded-baseline-select">Baseline to compare</label><select id="expanded-baseline-select"></select>
+<p id="expanded-followup-progress" role="status"></p>
+<form id="expanded-followup-form"><div id="expanded-followup-questions"></div><button class="button button-primary" type="submit">Submit expanded follow-up</button></form>
+<div id="expanded-followup-result" role="status"></div><div id="expanded-comparison" role="status"></div>
+</section>
+        </main>
+    </div>
+</body>
 </html>

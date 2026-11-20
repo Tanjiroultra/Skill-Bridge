@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SkillBridge — Guided C++ Learning</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="cpp-theme.js"></script>
+    <link rel="stylesheet" href="cpp-learning.css">
+    <link rel="stylesheet" href="cpp-platform.css">
+    <script src="careers/cpp-curriculum.js" defer></script>
+    <script src="cpp-tree-model.js" defer></script>
+    <script src="careers/cpp-lessons.js" defer></script>
+    <script src="cpp-workspace.js" defer></script>
+    <script src="cpp-lesson.js" defer></script>
+    <script src="cpp-navigation.js" defer></script>
+    <script src="cpp-header.js" defer></script>
+</head>
+<body class="cpp-platform">
+<div class="page-shell cpp-learning">
+    <header class="topbar"><a class="brand" href="cpp.html">SkillBridge</a><button type="button" class="theme-toggle" data-theme-toggle>Dark mode</button></header>
+    <main>
+        <a data-lesson-back href="cpp-roadmap.html">Back to learning roadmap</a>
+        <p id="lesson-storage-status" role="status"></p>
+        <section id="cpp-lesson-content" class="panel lesson-panel"></section>
+        <section id="cpp-lesson-actions" class="panel lesson-panel" hidden>
+            <div id="lesson-study-area"><h2>Track your learning</h2>
+            <p>Marking a lesson studied records that you reviewed it. It does not demonstrate understanding.</p>
+            <button id="mark-studied" class="button button-primary" type="button">I have studied this lesson</button>
+            <p id="learning-state" role="status"></p>
+            </div><div id="lesson-check-area"><h2>Check your understanding</h2>
+            <p>Answer both questions correctly to pass. Your latest submitted result is saved. You may retry; this short check does not establish mastery.</p>
+            <form id="lesson-check-form">
+                <fieldset id="lesson-check-fields" disabled>
+                    <legend class="sr-only">Lesson knowledge check</legend>
+                    <div id="lesson-questions"></div>
+                    <button class="button button-primary" type="submit">Check my answers</button>
+                </fieldset>
+            </form>
+            <button id="retry-check" type="button" class="button button-secondary" hidden>Retry knowledge check</button>
+            <div id="lesson-check-feedback" role="status"></div></div>
+        </section>
+        <section id="lesson-practice" class="panel lesson-panel" hidden>
+            <h2>Apply what you learned</h2>
+            <p id="practice-guidance"></p>
+            <p id="practice-source"></p>
+            <div id="lesson-exercise-output"></div>
+            <p><a href="cpp.html#cpp-ai-exercises">Generate or revisit AI practice exercises</a></p>
+            <p>After practising and reviewing feedback, <a href="cpp.html#expanded-followup-title">take the follow-up assessment</a>.</p>
+        </section>
+    </main>
+</div>
+</body>
+</html>
