@@ -59,6 +59,8 @@ Learner data remains in localStorage with its existing keys and formats. Localho
 
 ## Local verification
 
+For temporary startup connectivity diagnostics, explicitly set `SKILLBRIDGE_AI_PROBE=true` in the deployment environment. It is off for every other value. Once per process startup, the server independently checks DNS and makes an unauthenticated HTTPS GET to Groq's models endpoint, each with a three-second deadline. Any HTTP status, including 401/403, proves HTTPS connectivity; it does not prove API-key or model access. The probe sends no key or learner data, performs no inference, reads no response body and exposes no public route. Logs contain only the check, success/failure, numeric HTTP status when received, allowlisted failure categories and network codes. Disable the flag after diagnosis. The server starts serving without waiting for the probe.
+
 Ordinary local startup remains `node --env-file=.env server.mjs` (Node 22); `.env` is not automatically loaded by the server. Without `HOST`, `RENDER=true` or production mode, binding remains loopback. Render injects environment variables directly, so its start command must not use `--env-file=.env`.
 
 Run `node scripts/test-deployment.cjs` for mocked limit/binding/security checks, and the existing `test-cpp-*.cjs` suites for assessments, guided learning, tree and browser regression coverage. The browser suite needs an already installed Chrome/Edge. None of these automated suites needs live provider credentials. Do not run `scripts/test-groq.mjs` as part of deployment preparation; that is a live-provider test.

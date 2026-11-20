@@ -6,6 +6,7 @@ import { reviewCppCode } from "./services/cpp-review.mjs";
 import { generateCppPlan } from "./services/cpp-ai.mjs";
 import { createAiLimits } from './services/ai-limits.mjs';
 import { logCppAiFailure } from './services/ai-diagnostics.mjs';
+import { createAiConnectivityProbe } from './services/ai-connectivity-probe.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(PROJECT_DIR, 'prototype');
@@ -14,6 +15,7 @@ const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || (process.env.RENDER === 'true' || process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('PORT must be a valid TCP port.');
 const aiLimits = createAiLimits();
+const runAiConnectivityProbe = createAiConnectivityProbe();
 const DEFAULT_MODEL = 'gpt-6-luna';
 const BODY_LIMIT = 16384;
 
@@ -353,6 +355,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
+  void runAiConnectivityProbe();
   console.log(`SkillBridge is running at http://${HOST}:${server.address().port}`);
   console.log(`AI plan generation: ${process.env.OPENAI_API_KEY?.trim() ? 'enabled' : 'disabled (no API key configured)'}`);
 });

@@ -26,7 +26,7 @@ function ownValue(value, key) {
   catch { return undefined; }
 }
 
-function safeNetworkCode(error) {
+export function safeNetworkCode(error) {
   const queue = [error];
   const seen = new Set();
   for (let index = 0; index < queue.length && index < 32; index++) {
@@ -51,6 +51,10 @@ function safeNetworkCode(error) {
 }
 
 export async function diagnosticFetch(...args) {
+  // Native fetch can reject invalid headers/options before opening a connection.
+  // Validate separately so these errors are not mislabeled as transport failures.
+  try { new Request(...args); }
+  catch (error) { throw tagAiFailure(error, 'request_preparation'); }
   try { return await fetch(...args); }
   catch (error) { throw tagAiFailure(error, transportCategory(error)); }
 }
@@ -64,7 +68,7 @@ export async function diagnosticResponseJson(response) {
 
 export function logCppAiFailure(endpoint, error) {
   if (!['/api/cpp/plan', '/api/cpp/review'].includes(endpoint)) return;
-  const allowed = ['missing_api_key', 'upstream_http', 'timeout', 'network', 'invalid_json', 'output_validation'];
+  const allowed = ['missing_api_key', 'upstream_http', 'timeout', 'network', 'invalid_json', 'output_validation', 'request_preparation'];
   const category = error?.demoLimit ? 'demo_limit'
     : [400, 413].includes(error?.statusCode) ? 'request_validation'
     : allowed.includes(error?.aiFailureCategory) ? error.aiFailureCategory : 'other';
