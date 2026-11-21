@@ -46,3 +46,53 @@
 .cpp-platform #cpp-ai-history { margin-top: 24px; }
 .cpp-platform #cpp-ai-history > summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
 .cpp-platform #cpp-ai-history pre { padding: 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border-radius: 8px; }
+
+.cpp-platform .lesson-language { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+.cpp-platform .bilingual-lesson { line-height: 1.8; overflow-wrap: anywhere; }
+.cpp-platform .bilingual-lesson[lang="bn"] { font-family: "Nirmala UI", "Noto Sans Bengali", sans-serif; }
+.cpp-platform .bilingual-lesson pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; background: var(--code); color: var(--code-ink); border-radius: 10px; font: 13px/1.7 Consolas, monospace; }
+.cpp-platform .bilingual-lesson fieldset > legend { float: left; width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 0; line-height: 1.7; }
+.cpp-platform .bilingual-lesson fieldset > legend + * { clear: both; }
+.cpp-platform .interactive-hint,.cpp-platform .interactive-answer { padding: 14px; border-left: 3px solid var(--accent); background: var(--surface); }
+.cpp-platform #interactive-explanation { scroll-margin-top: 110px; }
+.cpp-platform #interactive-understanding { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 24px; }
+
+.cpp-platform .code-challenge { border: 2px solid var(--accent); border-radius: 14px; padding: 20px; margin: 24px 0; background: var(--surface); }
+.cpp-platform .code-challenge fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 16px 0; }
+.cpp-platform .code-challenge legend { float: none; width: auto; margin-bottom: 12px; font-weight: 700; }
+.cpp-platform .challenge-blocks { display: flex; flex-direction: column; gap: 10px; }
+.cpp-platform .challenge-block { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 14px; text-align: left; cursor: pointer; min-height: 48px; }
+.cpp-platform .challenge-block[aria-pressed="true"] { border-color: var(--accent); background: var(--mint); }
+.cpp-platform .challenge-blank { display: inline-block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--code-ink); background: var(--code); border: 2px dashed var(--accent); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.cpp-platform .challenge-block code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cpp-platform .block-selection-label { font-size: 12px; font-weight: 700; }
+.cpp-platform .challenge-status { font-weight: 750; }
+.cpp-platform .code-challenge button:disabled { cursor: not-allowed; opacity: .65; }
+.cpp-platform .interactive-example { scroll-margin-top: 110px; }
+@media(max-width:620px) { .cpp-platform .code-challenge { padding: 14px; } }
+/* Activity player styles are scoped to the one upgraded lesson. */
+.cpp-platform.has-lesson-player .page-shell { width:min(1320px,calc(100% - 48px)); }
+.has-lesson-player #cpp-lesson-actions { display:none!important; }
+.has-lesson-player #cpp-lesson-content { scroll-margin-top:90px; }
+.has-lesson-player .activity-view { min-height:280px; }
+.has-lesson-player .activity-view>p,.has-lesson-player .activity-view>ul { max-width:74ch; }
+.has-lesson-player .activity-columns,.has-lesson-player .challenge-workbench { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr);gap:28px;align-items:start; }
+.has-lesson-player .activity-columns>*,.has-lesson-player .challenge-workbench>* { min-width:0; }
+.has-lesson-player .challenge-workbench { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+.has-lesson-player .activity-count { color:var(--muted);font-weight:700; }
+.has-lesson-player .activity-navigation { display:flex;justify-content:space-between;gap:14px;position:sticky;bottom:0;padding:12px 0;background:var(--card);z-index:5;border-top:1px solid var(--line);margin-top:24px; }
+.has-lesson-player .activity-navigation button { min-width:130px; }
+.has-lesson-player .challenge-sequence { padding-left:24px; }
+.has-lesson-player .challenge-sequence li { margin:12px 0; }
+.has-lesson-player .learning-summary { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;max-width:650px; }
+.has-lesson-player .learning-summary dd { margin:0;font-weight:800; }
+.has-lesson-player .activity-leaving { opacity:0;transform:translateX(-8px);transition:opacity 70ms,transform 70ms; }
+.has-lesson-player .activity-entering .activity-view { animation:lesson-activity-enter 130ms ease-out; }
+@keyframes lesson-activity-enter { from {opacity:0;transform:translateX(10px)} to {opacity:1;transform:translateX(0)} }
+@media(max-width:740px) {
+ .cpp-platform.has-lesson-player .page-shell { width:calc(100% - 24px); }
+ .has-lesson-player .activity-columns,.has-lesson-player .challenge-workbench { grid-template-columns:minmax(0,1fr);gap:16px; }
+ .has-lesson-player .activity-navigation button { min-width:0;flex:1; }
+}
+@media(prefers-reduced-motion:reduce) { .has-lesson-player .activity-leaving {opacity:1;transform:none;transition:none;} .has-lesson-player .activity-entering .activity-view {animation:none;} }
+.has-lesson-player[data-activity="lesson"] .lesson-steps { display:none; }

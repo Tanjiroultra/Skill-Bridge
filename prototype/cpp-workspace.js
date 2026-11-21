@@ -1,9 +1,27 @@
-function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") {
+function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1", lessonId = null, getLabels = () => ({})) {
 
     const WORK_STORAGE_KEY = storageKey;
+    const messages = new Map(), editorLabels = [];
+    function translated(node, key, fallback, suffix = "") {
+        messages.set(node, { key, fallback, suffix });
+        node.textContent = (getLabels()[key] || fallback) + suffix;
+    }
 
     // Identify the plan these solutions belong to
-    const planSignature = JSON.stringify(plan);
+    const isLesson = lessonId && storageKey === "skillbridge.cpp.lessonWork." + lessonId + ".v1" &&
+        plan.tasks.length === 1 && plan.tasks[0].skill_id === lessonId;
+    const planSignature = isLesson ? JSON.stringify({ lessonId }) : JSON.stringify(plan);
+    function matchesSavedPlan(stored) {
+        if (stored?.planSignature === planSignature) return true;
+        if (!isLesson) return false;
+        // Older lesson work used the entire English exercise as its signature.
+        // Recognize that same lesson in its own key without rewriting saved data.
+        try {
+            const previous = JSON.parse(stored?.planSignature);
+            return previous.summary === "Guided practice" && previous.tasks?.length === 1 &&
+                previous.tasks[0].skill_id === lessonId;
+        } catch { return false; }
+    }
 
     let savedWork = {};
 
@@ -13,7 +31,7 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
             localStorage.getItem(WORK_STORAGE_KEY)
         );
 
-        if (stored?.planSignature === planSignature) {
+        if (matchesSavedPlan(stored)) {
             savedWork = stored.solutions || {};
         }
 
@@ -30,7 +48,7 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
         // Workspace heading
         const heading = document.createElement("h4");
         const isGit = plan.tasks[index].skill_id === "git";
-        heading.textContent = isGit ? "Your Git Commands and Explanation" : "Your C++ Solution";
+        translated(heading, "solution", isGit ? "Your Git Commands and Explanation" : "Your C++ Solution");
 
         // Code editor
         const editor = document.createElement("textarea");
@@ -43,6 +61,9 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
         editor.style.marginTop = "12px";
 
         editor.placeholder = isGit ? "Write your Git terminal commands and explanation here..." : "Write or paste your C++ solution here...";
+        const originalPlaceholder = editor.placeholder;
+        editorLabels.push(() => { editor.placeholder = getLabels().placeholder || originalPlaceholder; });
+        editorLabels[editorLabels.length - 1]();
         editor.setAttribute("aria-label", heading.textContent + ": " + plan.tasks[index].title);
 
         // Restore previous solution
@@ -53,7 +74,7 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
 
         saveButton.type = "button";
         saveButton.className = "button button-primary";
-        saveButton.textContent = "Save My Solution";
+        translated(saveButton, "save", "Save My Solution");
 
         // Status message
         const status = document.createElement("p");
@@ -64,7 +85,7 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
 
             try {
                 const latest = JSON.parse(localStorage.getItem(WORK_STORAGE_KEY));
-                if (latest?.planSignature === planSignature) savedWork = latest.solutions || {};
+                if (matchesSavedPlan(latest)) savedWork = latest.solutions || {};
             } catch { /* The existing save error handler reports unavailable storage. */ }
             savedWork[index] = editor.value;
 
@@ -81,13 +102,12 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
                     JSON.stringify(data)
                 );
 
-                status.textContent =
-                    "Your solution has been saved successfully.";
+                translated(status, "saved", "Your solution has been saved successfully.");
+                editor.dispatchEvent?.(new CustomEvent('cpp-solution-saved', { bubbles: true }));
 
             } catch (error) {
 
-                status.textContent =
-                    "Unable to save your solution.";
+                translated(status, "saveFailed", "Unable to save your solution.");
 
                 console.error(error);
             }
@@ -95,6 +115,10 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1") 
         });
 
         card.appendChild(heading);
+        const submissionHelp = document.createElement("p");
+        translated(submissionHelp, "submissionHelp", "This workspace accepts pasted code or Git commands and plain-text test notes. " +
+            "File and screenshot uploads are not supported. If an older exercise asks for an attachment, describe the relevant result as text here.");
+        card.appendChild(submissionHelp);
         card.appendChild(editor);
         card.appendChild(saveButton);
         card.appendChild(status);
@@ -103,7 +127,7 @@ const reviewButton = document.createElement("button");
 
 reviewButton.type = "button";
 reviewButton.className = "button button-primary";
-reviewButton.textContent = isGit ? "Review My Git Work with AI" : "Review My Code with AI";
+translated(reviewButton, "review", isGit ? "Review My Git Work with AI" : "Review My Code with AI");
 
 reviewButton.style.marginTop = "12px";
 
@@ -116,9 +140,9 @@ const reviewOutput = document.createElement("div");
 // Inform learners that their code will be sent to GroqCloud
 const privacyNotice = document.createElement("p");
 
-privacyNotice.textContent =
+translated(privacyNotice, "privacy",
     "AI review sends your code to GroqCloud. " +
-    "Do not include passwords, API keys, or confidential code.";
+    "Do not include passwords, API keys, or confidential code.");
 
 // Handle AI review requests
 reviewButton.addEventListener("click", async () => {
@@ -127,21 +151,18 @@ reviewButton.addEventListener("click", async () => {
 
     // Validate the submission
     if (!code) {
-        reviewStatus.textContent =
-            (isGit ? "Please write your Git commands and explanation first." : "Please write your C++ solution first.");
+        translated(reviewStatus, "empty", isGit ? "Please write your Git commands and explanation first." : "Please write your C++ solution first.");
         return;
     }
 
     if (code.length > 6000) {
-        reviewStatus.textContent =
-            "Your submission must be under 6000 characters.";
+        translated(reviewStatus, "tooLong", "Your submission must be under 6000 characters.");
         return;
     }
 
     reviewButton.disabled = true;
 
-    reviewStatus.textContent =
-        "AI is reviewing your code...";
+    translated(reviewStatus, "reviewing", "AI is reviewing your code...");
 
     reviewOutput.replaceChildren();
 
@@ -183,19 +204,19 @@ reviewButton.addEventListener("click", async () => {
 
         // Display the AI feedback safely
         const feedbackFields = [
-            ["What Looks Correct", review.what_works],
-            ["Potential Issues", review.potential_issue],
-            ["Hint for Improvement", review.hint],
-            ["Suggested Test Case", review.test_to_try]
+            ["What Looks Correct", review.what_works, "correct"],
+            ["Potential Issues", review.potential_issue, "issues"],
+            ["Hint for Improvement", review.hint, "hint"],
+            ["Suggested Test Case", review.test_to_try, "test"]
         ];
 
-        feedbackFields.forEach(([title, content]) => {
+        feedbackFields.forEach(([title, content, labelKey]) => {
 
             const section = document.createElement("div");
             section.className = "skill-card";
 
             const heading = document.createElement("h4");
-            heading.textContent = title;
+            translated(heading, labelKey, title);
 
             const paragraph = document.createElement("p");
             paragraph.textContent = content;
@@ -209,14 +230,13 @@ reviewButton.addEventListener("click", async () => {
 
         });
 
-        reviewStatus.textContent =
+        translated(reviewStatus, "reviewed",
             "AI review completed. Feedback is advisory; " +
-            (isGit ? "the commands have not been executed." : "the code has not been compiled or executed.");
+            (isGit ? "the commands have not been executed." : "the code has not been compiled or executed."));
 
     } catch (error) {
 
-        reviewStatus.textContent =
-            "Unable to review code: " + error.message;
+        translated(reviewStatus, "reviewFailed", "Unable to review code: ", error.message);
 
     } finally {
 
@@ -233,4 +253,9 @@ card.appendChild(reviewStatus);
 card.appendChild(reviewOutput);
 
     });
+    // Update only labels/status text. Keep editors, their drafts and request state mounted.
+    return () => {
+        for (const [node, message] of messages) node.textContent = (getLabels()[message.key] || message.fallback) + message.suffix;
+        editorLabels.forEach(update => update());
+    };
 }

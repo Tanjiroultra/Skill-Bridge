@@ -214,6 +214,12 @@ EXERCISE REQUIREMENTS:
 - Include clear implementation instructions.
 - Include at least one concrete example or test case.
 - Specify a measurable deliverable.
+- The submission interface is a text box for pasted C++ source, Git commands,
+  explanations and test notes. No file or image uploads are supported.
+- Do not request uploads, screenshots, source files as attachments, videos or links
+  as required submissions. Every deliverable must be expressible as pasted text.
+- Learners run their own tests locally; this application does not compile or
+  execute their code. Ask them to describe test results as text, not upload proof.
 - Prefer practical coding over theoretical explanations.
 - Make every exercise self-contained.
 - If debugging code is required, provide the buggy code.

@@ -14,7 +14,19 @@ const CPP_LESSONS = {
             { prompt: "int a = 6; int b = a; b = 9; What is a?", options: ["6", "9", "Undefined behavior"], answer: 0, explanation: "b is a separate int initialized with a copy of 6. Assigning 9 to b does not modify a." },
             { prompt: "Which parameter lets increment modify the caller's int?", options: ["int value", "const int& value", "int& value"], answer: 2, explanation: "int& aliases the caller's int and permits modification. int copies it; const int& prevents modification through that reference." }
         ],
-        exercise: { skill_id: "cpp_basics", title: "Update a score through a reference", detail: "Write void addBonus(int& score, int bonus). Demonstrate that score = 10 becomes 15 after a bonus of 5. Also test bonus 0 and bonus -3. Add a pass-by-value version and explain why it does not update the caller's score.", proof: "Submit the C++ functions, a main function with the three tests, and a short explanation." }
+        exercise: {
+            skill_id: "cpp_basics",
+            title: "Increase a Score Using a Function",
+            detail: "A player earns bonus points in a game. Write a C++ function that updates the player's score.\n\nStep 1 — Create the Function\nvoid addBonus(int& score, int bonus)\nAdd the bonus points to the player's original score. Starting with 10 points and adding 5 bonus points should produce 15.\n\nStep 2 — Test Your Function\nWrite a main() function. Start each test with a fresh score of 10:\nStarting score 10, bonus 5 → expected score 15\nStarting score 10, bonus 0 → expected score 10\nStarting score 10, bonus -3 → expected score 7\n\nStep 3 — Compare With a Normal Parameter\nvoid addBonusByValue(int score, int bonus)\nThis function does not use &. Add the bonus to score inside this function too, then test it with a score of 10 and a bonus of 5.\nDoes the original score change after calling this function? Explain why.",
+            proof: "Paste one C++ program containing both functions and the tests. Briefly explain the difference between passing by value (a copy) and passing by reference (another name for the original variable).",
+            translations: {
+                bn: {
+                    title: "ফাংশন ব্যবহার করে স্কোর বাড়ান",
+                    detail: "একটি খেলায় একজন খেলোয়াড় বোনাস পয়েন্ট পেয়েছে। এমন একটি C++ ফাংশন লিখুন, যা খেলোয়াড়ের স্কোর বদলে দেবে।\n\nধাপ ১ — ফাংশন তৈরি করুন\nvoid addBonus(int& score, int bonus)\nখেলোয়াড়ের মূল স্কোরের সঙ্গে বোনাস পয়েন্ট যোগ করুন। যেমন, শুরুতে 10 পয়েন্ট থাকলে 5 বোনাস পয়েন্ট যোগ করার পর স্কোর হবে 15।\n\nধাপ ২ — ফাংশন পরীক্ষা করুন\nএকটি main() ফাংশন লিখুন। প্রতিটি পরীক্ষার শুরুতে স্কোর নতুন করে 10 করুন:\nশুরুর স্কোর 10, বোনাস 5 → প্রত্যাশিত স্কোর 15\nশুরুর স্কোর 10, বোনাস 0 → প্রত্যাশিত স্কোর 10\nশুরুর স্কোর 10, বোনাস -3 → প্রত্যাশিত স্কোর 7\n\nধাপ ৩ — সাধারণ প্যারামিটারের সঙ্গে তুলনা করুন\nvoid addBonusByValue(int score, int bonus)\nএই ফাংশনে & নেই। এই ফাংশনের ভেতরেও score-এর সঙ্গে bonus যোগ করুন। তারপর শুরুর স্কোর 10 এবং বোনাস 5 দিয়ে পরীক্ষা করুন।\nএই ফাংশন কল করার পর মূল স্কোর কি বদলে যায়? কেন, তা বুঝিয়ে লিখুন।",
+                    proof: "দুটি ফাংশন ও পরীক্ষাগুলোসহ একটি C++ প্রোগ্রাম এখানে পেস্ট করুন। মানের কপি পাঠানো (passing by value) এবং মূল ভেরিয়েবলকে অন্য নামে ব্যবহার করা (passing by reference)—এই দুই পদ্ধতির পার্থক্য সংক্ষেপে লিখুন।"
+                }
+            }
+        }
     },
     dsa: {
         title: "Binary search: maintain a shrinking search range",

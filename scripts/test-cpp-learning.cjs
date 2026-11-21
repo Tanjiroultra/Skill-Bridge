@@ -59,6 +59,46 @@ function node(tag = 'div') {
             assert.throws(() => h.run(`scoreCppLesson('cpp_basics', ${answers})`), /answer every/);
         }
     });
+    await test('beginner exercise has matching English/Bangla tasks and retains its existing identity', () => {
+        const h = model();
+        const exercise = h.run('CPP_LESSONS.cpp_basics.exercise');
+        assert.equal(exercise.skill_id, 'cpp_basics');
+        assert.equal(exercise.title, 'Increase a Score Using a Function');
+        assert.equal(exercise.translations.bn.title, 'ফাংশন ব্যবহার করে স্কোর বাড়ান');
+        for (const copy of [exercise, exercise.translations.bn]) {
+            assert.ok(copy.detail.includes('void addBonus(int& score, int bonus)'));
+            assert.ok(copy.detail.includes('void addBonusByValue(int score, int bonus)'));
+            assert.ok(copy.detail.includes('main()'));
+            for (const expected of ['10', '5', '15', '0', '-3', '7']) assert.ok(copy.detail.includes(expected));
+            assert.ok(copy.proof.includes('C++'));
+        }
+        assert.match(exercise.detail, /Start each test with a fresh score of 10/);
+        assert.match(exercise.detail, /Does the original score change/);
+    });
+    await test('lesson workspace restores old text-based signatures, saves stable identity and preserves general work', async () => {
+        const h = model(); h.context.document = { createElement: node }; h.context.console = console;
+        vm.runInContext(read('prototype/cpp-workspace.js'), h.context);
+        const key = 'skillbridge.cpp.lessonWork.cpp_basics.v1';
+        const legacy = JSON.stringify({planSignature:JSON.stringify({summary:'Guided practice',tasks:[{skill_id:'cpp_basics',title:'Old wording',detail:'Old instructions'}]}),solutions:{0:'previous solution'},savedAt:'2026-11-21T00:00:00Z'});
+        h.storage.set(key, legacy); h.storage.set('skillbridge.cpp.work.v1', 'general work untouched');
+        const mount = expression => {
+            const output = node(); output.children = [node('article')]; output.children[0].className = 'skill-card';
+            h.context.output = output;
+            h.run(`addCppWorkspaces({summary:'Guided practice',tasks:[${expression}]}, output, '${key}', 'cpp_basics')`);
+            return output.children[0];
+        };
+        let card = mount('CPP_LESSONS.cpp_basics.exercise');
+        assert.equal(card.children.find(n=>n.tag==='textarea').value,'previous solution');
+        assert.equal(h.storage.get(key),legacy,'Opening must not rewrite historical work');
+        card.children.find(n=>n.tag==='textarea').value='updated solution';
+        await card.children.find(n=>n.textContent==='Save My Solution').listeners.click();
+        assert.deepEqual(JSON.parse(JSON.parse(h.storage.get(key)).planSignature),{lessonId:'cpp_basics'});
+        card = mount('({...CPP_LESSONS.cpp_basics.exercise,...CPP_LESSONS.cpp_basics.exercise.translations.bn})');
+        assert.equal(card.children.find(n=>n.tag==='textarea').value,'updated solution');
+        assert.equal(h.storage.get('skillbridge.cpp.work.v1'),'general work untouched');
+        h.storage.set(key,JSON.stringify({planSignature:JSON.stringify({summary:'Guided practice',tasks:[{skill_id:'dsa'}]}),solutions:{0:'other lesson'}}));
+        assert.equal(mount('CPP_LESSONS.cpp_basics.exercise').children.find(n=>n.tag==='textarea').value,'');
+    });
     await test('five progress states, reload persistence, retries and preservation of other records', () => {
         const h = model(); h.storage.set('skillbridge.cpp.baseline.v1', 'original');
         assert.equal(h.run('cppLearningState()'), 'Not started');
@@ -174,7 +214,7 @@ function node(tag = 'div') {
         assert.ok(html.indexOf('id="cpp-plan-output"') < html.indexOf('id="cpp-ai-exercises"'));
         assert.ok(html.indexOf('cpp-workspace.js') < html.indexOf('cpp-app.js'));
         assert.match(read('prototype/cpp-app.js'), /addCppWorkspaces\(plan, aiPlanOutput\)/);
-        assert.match(read('prototype/cpp-lesson.js'), /key = "skillbridge.cpp.work.v1"/);
+        assert.match(read('prototype/cpp-lesson.js'), /skillbridge\.cpp\.lessonWork\./);
     });
     console.log(`${groups} guided-learning test groups passed.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

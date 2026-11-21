@@ -2,6 +2,7 @@
 (() => {
     const main=document.querySelector('main');
     const isLesson=!!document.querySelector('#cpp-lesson-content');
+    const isPlayer=document.body.dataset.lessonPlayer==='true';
     const nav=document.createElement('nav');nav.className='platform-nav';nav.setAttribute('aria-label','C++ learning');
     nav.innerHTML='<a href="cpp-roadmap.html">Roadmap</a><a href="cpp.html#assessment">Assessment</a><a href="cpp.html#practice">AI practice</a><a href="cpp.html#progress">Progress</a>';
     main.before(nav);
@@ -70,6 +71,7 @@
         const raw=location.hash.slice(1);let view=validViews.includes(raw)?raw:aliases[raw] || (isLesson?'lesson':'assessment');
         if(!isLesson && view==='legacy' && !hasLegacy())view='progress';
         document.querySelectorAll('a[href="#legacy"]').forEach(a=>a.hidden=!hasLegacy());
+        if(isPlayer&&view!=='practice')view='lesson';
         document.body.dataset.activity=view;
         nav.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
         if(isLesson){
@@ -89,22 +91,27 @@
         if(focus){main.setAttribute('tabindex','-1');main.focus();window.scrollTo(0,0);}
     }
     function hasLegacy(){try{return localStorage.getItem('skillbridge.cpp.baseline.v1')!==null;}catch{return false;}}
-    window.addEventListener('hashchange',()=>route(true));
+    window.addEventListener('hashchange',()=>route(!isPlayer));
+    window.addEventListener('popstate',()=>route(false));
     window.addEventListener('pageshow',()=>route());
     route();
     // Warn only when leaving this document with unsaved work, not on internal view changes.
     const dirty=new Set();
+    document.addEventListener('cpp-lesson-check-saved',()=>{
+        document.querySelectorAll('#lesson-check-form input').forEach(input=>dirty.delete(input));
+    });
+    document.addEventListener('cpp-evidence-saved',event=>{
+        const phase=event.detail?.phase;
+        if(['think','check'].includes(phase))document.getElementById('interactive-'+phase+'-form')?.querySelectorAll('input').forEach(input=>dirty.delete(input));
+    });
     document.addEventListener('input',event=>{if(event.target.matches('textarea,input[type="radio"]'))dirty.add(event.target);});
     document.addEventListener('cpp-assessment-saved',event=>{
         const form=document.getElementById(event.detail==='baseline'?'cpp-assessment-form':'expanded-followup-form');
         form?.querySelectorAll('input').forEach(input=>dirty.delete(input));
     });
-    document.addEventListener('click',event=>{if(event.target.closest('button')?.textContent==='Save My Solution'){
-        const card=event.target.closest('article');const status=card?.querySelector('[role="status"]');
-        if(status?.textContent.includes('saved successfully'))card.querySelectorAll('textarea').forEach(t=>dirty.delete(t));
-    }
+    document.addEventListener('cpp-solution-saved',event=>{if(event.target.matches('textarea'))dirty.delete(event.target);});
+    document.addEventListener('click',event=>{
         if(event.target.closest('#save-cpp-ratings') && document.querySelector('#cpp-rating-status')?.textContent.includes('saved successfully'))document.querySelectorAll('#cpp-skills-list input').forEach(input=>dirty.delete(input));
-        if(event.target.closest('#lesson-check-form button') && document.querySelector('#lesson-storage-status')?.textContent==='Progress saved in this browser.')document.querySelectorAll('#lesson-check-form input').forEach(input=>dirty.delete(input));
     });
     window.addEventListener('beforeunload',event=>{if(dirty.size){event.preventDefault();event.returnValue='';}});
 })();

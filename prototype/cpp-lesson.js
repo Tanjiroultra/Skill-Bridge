@@ -22,17 +22,20 @@
         return;
     }
     document.title = lesson.title + " — SkillBridge";
-    element("p", "INTRODUCTORY LESSON · About 10–15 minutes", root);
-    element("h1", lesson.title, root);
-    list("Learning objectives", lesson.objectives);
-    lesson.blocks.forEach(block => {
-        const section = element("section", "", root, "lesson-block");
-        element("h2", block.title, section);
-        element("p", block.text, section);
-        if (block.code) element("code", block.code, element("pre", "", section));
-    });
-    list("Common mistakes", lesson.mistakes);
-    list("Key takeaways", lesson.takeaways);
+    const interactive = typeof CppInteractiveLesson !== "undefined" ? CppInteractiveLesson.mount(id, root) : null;
+    if (!interactive) {
+        element("p", "INTRODUCTORY LESSON · About 10–15 minutes", root);
+        element("h1", lesson.title, root);
+        list("Learning objectives", lesson.objectives);
+        lesson.blocks.forEach(block => {
+            const section = element("section", "", root, "lesson-block");
+            element("h2", block.title, section);
+            element("p", block.text, section);
+            if (block.code) element("code", block.code, element("pre", "", section));
+        });
+        list("Common mistakes", lesson.mistakes);
+        list("Key takeaways", lesson.takeaways);
+    }
     document.querySelector("#cpp-lesson-actions").hidden = false;
     const questions = document.querySelector("#lesson-questions");
     lesson.questions.forEach((q, i) => {
@@ -48,12 +51,13 @@
     });
     let record = {};
     let practiceRendered = false;
+    let localizeWorkspace = () => {};
     function showFeedback(check) {
         const output = document.querySelector("#lesson-check-feedback");
         output.replaceChildren();
-        element("h3", `${check.score}/${check.total} — ${check.passed ? "Passed" : "Completed; not yet passed"}`, output);
-        lesson.questions.forEach((q, i) => {
-            element("p", `${i + 1}. ${check.answers[i] === q.answer ? "Correct" : "Incorrect"}. ${q.explanation}`, output);
+        element("h3", `${check.score}/${check.total} - ${check.passed ? (interactive?.labels().passed || "Passed") : (interactive?.labels().notPassed || "Completed; not yet passed")}`, output);
+        (interactive?.questions(lesson.questions)||lesson.questions).forEach((q, i) => {
+            element("p", `${i + 1}. ${check.answers[i] === q.answer ? (interactive?.labels().correct || "Correct") : (interactive?.labels().incorrect || "Incorrect")}. ${q.explanation}`, output);
         });
         document.querySelector("#retry-check").hidden = false;
     }
@@ -65,36 +69,27 @@
             ? "You passed the knowledge check. Apply the concept in the exercise below; run C++ tests or Git commands yourself in an appropriate local practice environment."
             : "You completed the check but have not passed yet. Review the explanations and retry. You can also use the exercise below to explore the concept.";
         if (practiceRendered) return;
-        // Reuse the exact saved AI plan/signature/index to preserve its existing solutions.
-        let plan = { summary: "Guided practice", tasks: [lesson.exercise] };
-        let index = 0;
-        let key = "skillbridge.cpp.lessonWork." + id + ".v1";
-        let source = "This static exercise is available without generating an AI plan. AI feedback requires the configured server.";
-        try {
-            const saved = JSON.parse(localStorage.getItem("skillbridge.cpp.aiPlan.v1"));
-            if (saved?.plan && Array.isArray(saved.plan.tasks) && saved.plan.tasks.length === 3 &&
-                saved.plan.tasks.every(t => t && Object.hasOwn(CPP_LESSONS, t.skill_id) &&
-                    [t.title, t.detail, t.proof].every(v => typeof v === "string"))) {
-                const match = saved.plan.tasks.findIndex(t => t.skill_id === id);
-                if (match !== -1) {
-                    plan = saved.plan; index = match; key = "skillbridge.cpp.work.v1";
-                    source = "This is your saved AI exercise for this competency. Its solution is shared with your existing AI workspace.";
-                }
-            }
-        } catch { source += " Your saved AI plan could not be read; it has been kept."; }
+        // General AI plans identify broad competencies, not verified lesson topics.
+        // Keep their exercises/solutions in AI Practice; use this lesson's authored task.
+        const plan = { summary: "Guided practice", tasks: [lesson.exercise] };
+        const key = "skillbridge.cpp.lessonWork." + id + ".v1";
+        const source = "This is an authored exercise matched to this lesson, not an AI-generated exercise. " +
+            "A verified lesson-specific AI exercise is not available. Your saved general AI exercises and solutions remain in AI Practice. " +
+            "AI code review is available here when the server is configured.";
         document.querySelector("#practice-source").textContent = source;
         const output = document.querySelector("#lesson-exercise-output");
-        plan.tasks.forEach((task, n) => {
+        plan.tasks.forEach(task => {
             const card = element("article", "", output, "skill-card");
-            card.hidden = n !== index;
-            element("h3", task.title, card);
-            element("p", task.detail, card).style.whiteSpace = "pre-wrap";
-            element("p", "Deliverable: " + task.proof, card);
+            element("h3", task.title, card, "practice-exercise-title");
+            element("p", task.detail, card, "practice-exercise-detail").style.whiteSpace = "pre-wrap";
+            element("p", "Deliverable: " + task.proof, card, "practice-exercise-proof");
         });
-        addCppWorkspaces(plan, output, key);
+        localizeWorkspace = addCppWorkspaces(plan, output, key, lesson.exercise.translations ? id : null, () => interactive?.practiceLabels() || {});
+        interactive?.mountLanguageControl(document.querySelector('#practice-language-control'), 'practice-language');
         practiceRendered = true;
     }
     function refresh() {
+        interactive?.setProgress(record);
         document.querySelector("#learning-state").textContent = "Progress: " + cppLearningState(record);
         document.querySelector("#lesson-check-fields").disabled = !record.studiedAt;
         if (record.check) {
@@ -105,18 +100,63 @@
             showFeedback(record.check);
         }
         renderPractice();
+        localize();
     }
     function save(event, answers) {
         try {
             record = updateCppLearning(id, event, answers);
-            storageStatus.textContent = "Progress saved in this browser.";
+            storageStatus.dataset.state="saved";
+            storageStatus.textContent = interactive?.labels().saved || "Progress saved in this browser.";
             refresh();
+            if(event==='check')document.dispatchEvent(new CustomEvent('cpp-lesson-check-saved'));
         } catch (error) {
-            storageStatus.textContent = error.message + " Progress was not saved; existing records were kept. Lessons remain readable.";
+            if(interactive){
+                try{
+                    const now=new Date().toISOString();
+                    if(event==='opened')record={...record,openedAt:record.openedAt||now};
+                    if(event==='studied')record={...record,openedAt:record.openedAt||now,studiedAt:record.studiedAt||now};
+                    if(event==='check'&&record.studiedAt)record={...record,check:scoreCppLesson(id,answers)};
+                    refresh();
+                }catch{/* Invalid answers never create a successful check. */}
+            }
+            storageStatus.dataset.state="error";
+            storageStatus.textContent = interactive ? (answers?.some(a=>a===null)?interactive.labels().missing:interactive.labels().unsaved) : error.message + " Progress was not saved; existing records were kept. Lessons remain readable.";
         }
     }
     try { record = readCppLearning()[id] || {}; }
     catch { storageStatus.textContent = "Unable to read saved progress. Existing records were kept."; }
+    function localize(){
+        if(!interactive)return;
+        const translated=interactive.questions(lesson.questions),labels=interactive.labels();
+        questions.querySelectorAll('fieldset').forEach((field,index)=>{
+            field.querySelector('legend').textContent=(index+1)+'. '+translated[index].prompt;
+            field.querySelectorAll('label span').forEach((span,n)=>span.textContent=translated[index].options[n]);
+        });
+        document.querySelector('#lesson-check-fields > legend').textContent=labels.knowledgeTitle;
+        document.querySelector('#learning-state').textContent=labels.progress+': '+labels.states[cppLearningState(record)];
+        if(storageStatus.dataset.state)storageStatus.textContent=storageStatus.dataset.state==='saved'?labels.saved:labels.unsaved;
+        if(record.check)showFeedback(record.check);
+        if(practiceRendered){
+            const exercise=interactive.exercise(lesson.exercise),copy=interactive.practiceLabels();
+            const selector=document.querySelector('#practice-language');
+            selector.value=interactive.language();
+            document.querySelector('label[for="practice-language"]').textContent=interactive.language()==='bn'?'অনুশীলনের ভাষা':'Practice language';
+            document.querySelector('#lesson-practice > h2').textContent=copy.title;
+            document.querySelector('#practice-guidance').textContent=record.check.passed?copy.passed:copy.notPassed;
+            document.querySelector('#practice-source').textContent=copy.source;
+            document.querySelector('#practice-ai-link').textContent=copy.aiPractice;
+            document.querySelector('#practice-followup > span').textContent=copy.beforeFollowup;
+            document.querySelector('#practice-followup > a').textContent=copy.followup;
+            document.querySelector('#practice-followup > span:last-child').textContent=copy.afterFollowup;
+            document.querySelector('.practice-exercise-title').textContent=exercise.title;
+            document.querySelector('.practice-exercise-detail').textContent=exercise.detail;
+            document.querySelector('.practice-exercise-proof').textContent=copy.submission+exercise.proof;
+            for(const node of document.querySelectorAll('#lesson-practice > h2, #practice-guidance, #practice-source, .practice-exercise-title, .practice-exercise-detail, .practice-exercise-proof'))node.lang=interactive.language();
+            document.querySelector('#lesson-exercise-output textarea').setAttribute('aria-label',exercise.title);
+            localizeWorkspace();
+        }
+    }
+    interactive?.onLanguageChange(localize);
     refresh();
     save("opened");
     document.querySelector("#mark-studied").addEventListener("click", () => save("studied"));
@@ -130,7 +170,8 @@
     });
     document.querySelector("#retry-check").addEventListener("click", () => {
         document.querySelector("#lesson-check-form").reset();
-        document.querySelector("#lesson-check-feedback").textContent = "Try again. Your previous result remains saved until you submit a new complete attempt.";
+        document.querySelector("#lesson-check-feedback").textContent = (interactive?.labels().retryNote || "Try again. Your previous result remains saved until you submit a new complete attempt.");
         questions.querySelector("input")?.focus();
     });
+    interactive?.start();
 })();

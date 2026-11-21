@@ -66,6 +66,8 @@ test('curriculum references resolve, prerequisites are acyclic and lessons remai
     const {generateCppPlan}=await import('../services/cpp-ai.mjs');
     const legacy={ratings,results:Object.keys(ratings).map(skillId=>({skillId,isCorrect:false}))};
     await generateCppPlan(legacy);assert.equal(JSON.parse(sent.messages[1].content).learnerSkills.length,4);
+    assert.match(sent.messages[0].content,/submission interface is a text box/);
+    assert.match(sent.messages[0].content,/Do not request uploads, screenshots/);
     const record=A.score('baseline',answers('baseline',100),ratings);
     await generateCppPlan({ratings,assessment:record});
     const context=JSON.parse(sent.messages[1].content).learnerSkills;
