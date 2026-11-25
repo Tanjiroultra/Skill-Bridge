@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reviewCppCode } from "./services/cpp-review.mjs";
 import { generateCppPlan } from "./services/cpp-ai.mjs";
+import { getCppTutorHelp } from './services/cpp-tutor.mjs';
+import { conversationalTutor } from './services/cpp-tutor-chat.mjs';
 import { createAiLimits } from './services/ai-limits.mjs';
 import { logCppAiFailure } from './services/ai-diagnostics.mjs';
 import { createAiConnectivityProbe } from './services/ai-connectivity-probe.mjs';
@@ -97,13 +99,13 @@ function sendAiError(response, error) {
   sendJson(response, status, { error: message });
 }
 
-async function readRequestJson(request) {
+async function readRequestJson(request, limit = BODY_LIMIT) {
   const chunks = [];
   let byteCount = 0;
 
   for await (const chunk of request) {
     byteCount += chunk.length;
-    if (byteCount > BODY_LIMIT) throw Object.assign(new Error('Request is too large.'), { statusCode: 413 });
+    if (byteCount > limit) throw Object.assign(new Error('Request is too large.'), { statusCode: 413 });
     chunks.push(chunk);
   }
 
@@ -299,6 +301,23 @@ const server = createServer(async (request, response) => {
 
     return;
 }
+   if (request.method === 'GET' && pathname === '/api/cpp/tutor/config') {
+      const {inputChars,historyMessages,historyChars,outputChars,timeoutMs}=conversationalTutor.policy;
+      sendJson(response,200,{inputChars,historyMessages,historyChars,outputChars,timeoutMs});
+      return;
+   }
+   if (request.method === 'POST' && pathname === '/api/cpp/tutor') {
+      let release;
+      try {
+          const data = await readRequestJson(request, conversationalTutor.policy.bodyBytes);
+          const help = await (data?.version===2 ? conversationalTutor.help : getCppTutorHelp)(data, () => { release = aiLimits.reserve(); });
+          sendJson(response, 200, { help });
+      } catch (error) {
+          logCppAiFailure('/api/cpp/tutor', error);
+          sendAiError(response, error);
+      } finally { release?.(); }
+      return;
+   }
    if (request.method === "POST" && pathname === "/api/cpp/plan") {
     let release;
     try {

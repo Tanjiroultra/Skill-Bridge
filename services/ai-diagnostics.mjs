@@ -67,7 +67,7 @@ export async function diagnosticResponseJson(response) {
 }
 
 export function logCppAiFailure(endpoint, error) {
-  if (!['/api/cpp/plan', '/api/cpp/review'].includes(endpoint)) return;
+  if (!['/api/cpp/plan', '/api/cpp/review', '/api/cpp/tutor'].includes(endpoint)) return;
   const allowed = ['missing_api_key', 'upstream_http', 'timeout', 'network', 'invalid_json', 'output_validation', 'request_preparation'];
   const category = error?.demoLimit ? 'demo_limit'
     : [400, 413].includes(error?.statusCode) ? 'request_validation'

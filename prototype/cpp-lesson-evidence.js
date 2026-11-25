@@ -46,6 +46,12 @@
         for(const [id,record] of Object.entries(data.lessons)){
             if(!record||record.contentVersion!==pack(id).version)throw Error('Incompatible learning evidence.');
             validateEvents(id,record.events);
+            if(record.tutorUsage!==undefined){
+                if(!record.tutorUsage||typeof record.tutorUsage!=='object'||Array.isArray(record.tutorUsage))throw Error('Invalid tutoring evidence.');
+                for(const [activityId,usage] of Object.entries(record.tutorUsage)){
+                    if(!activities[id].activities.some(a=>a.id===activityId)||!usage||!Number.isSafeInteger(usage.requests)||usage.requests<0||!Number.isSafeInteger(usage.responses)||usage.responses<0||usage.responses>usage.requests||!Number.isFinite(Date.parse(usage.updatedAt)))throw Error('Invalid tutoring evidence.');
+                }
+            }
             if(record.player!==undefined){
                 const ids=activities[id]?.activities.map(a=>a.id)||[];
                 if(!record.player||record.player.version!==1||!ids.includes(record.player.current)||!Array.isArray(record.player.completed)||record.player.completed.some(x=>!ids.includes(x))||new Set(record.player.completed).size!==record.player.completed.length||!Number.isFinite(Date.parse(record.player.updatedAt)))throw Error('Invalid activity progress.');
@@ -77,7 +83,10 @@
     function setLanguage(value,storage=localStorage){if(!languages.includes(value))throw Error('Unknown lesson language.');storage.setItem(languageKey,value);}
     function challengeSummary(state){
         const {firstAttemptCorrect,attempts,hintUsage,revealed,finalCorrect,completed,status,timestamp,continued}=state;
-        return {firstAttemptCorrect,attempts,hintUsage,revealed,finalCorrect,completed,status,timestamp,continued};
+        const result={firstAttemptCorrect,attempts,hintUsage,revealed,finalCorrect,completed,status,timestamp,continued};
+        // Optional extension: keep older v1 summaries byte-for-byte compatible.
+        if(state.tutorRequests)result.tutor={requested:true,requests:state.tutorRequests,successfulResponses:state.tutorResponses,assistanceTimes:state.tutorLog.filter(r=>r.hintId||r.source==='ai').map(r=>r.respondedAt),subsequentlyCorrect:status==='solved_with_ai'};
+        return result;
     }
     function appendChallenge(id,challengeId,action,storage=localStorage,pendingEvents=[]){
         const data=read(storage),config=challenges[challengeId],record=data.lessons[id];
@@ -102,5 +111,13 @@
         // Reuse the read validator against the prospective record before writing.
         read({getItem:()=>JSON.stringify(data)});storage.setItem(key,JSON.stringify(data));return record.player;
     }
-    return {key,languageKey,read,next,append,summary,language,setLanguage,appendChallenge,challengeSummary,savePlayer};
+    function recordTutor(id,activityId,kind,storage=localStorage){
+        if(!['request','response'].includes(kind)||!activities[id]?.activities.some(a=>a.id===activityId))throw Error('Invalid tutor activity.');
+        const data=read(storage),record=data.lessons[id]||{contentVersion:pack(id).version,events:[]};
+        const usage=record.tutorUsage?.[activityId]||{requests:0,responses:0};
+        if(kind==='response'&&usage.responses>=usage.requests)throw Error('Tutor request is missing.');
+        record.tutorUsage={...record.tutorUsage,[activityId]:{requests:usage.requests+Number(kind==='request'),responses:usage.responses+Number(kind==='response'),updatedAt:new Date().toISOString()}};
+        data.lessons[id]=record;storage.setItem(key,JSON.stringify(data));
+    }
+    return {key,languageKey,read,next,append,summary,language,setLanguage,appendChallenge,challengeSummary,savePlayer,recordTutor};
 });

@@ -9,8 +9,26 @@ const assessment = require('../prototype/cpp-assessment.js');
 const ratings = {cpp_basics:3,dsa:1,debugging:1,git:1};
 const baseline = assessment.score('baseline', Object.fromEntries(assessment.bank.baseline.map(q=>[q.id,q.correctIndex])), ratings);
 let requests=0, reviews=0, fail=false, groups=0;
+let tutorRequests=0,tutorMode='success',tutorBodies=[];
+let tutorModelCalls=0;
+const tutorActivities=require('../prototype/careers/cpp-lesson-activities.js').cpp_basics.activities;
+const tutorChallenges=require('../prototype/careers/cpp-code-challenges.js');
+const tutorProtection=import('../services/cpp-tutor-protection.mjs');
 const plan = n => ({summary:'Mock personalized exercise set '+n,tasks:['cpp_basics','dsa','git'].map(skill_id=>({skill_id,title:skill_id+' exercise '+n,detail:'Work through example input and explain your solution.',proof:'Show the solution and edge cases.'}))});
 const server = http.createServer(async (req,res)=>{
+    if(req.url==='/api/cpp/tutor/config'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({inputChars:3000,historyMessages:16,historyChars:16000,outputChars:16000,timeoutMs:20000}));return;}
+    if(req.url==='/api/cpp/tutor'){
+        tutorRequests++;let body='';for await(const chunk of req)body+=chunk;tutorBodies.push(JSON.parse(body));
+        const mode=tutorMode;
+        const data=tutorBodies.at(-1);
+        const {solutionRequest,guidedReply}=await tutorProtection;
+        const challengeId=tutorActivities.find(a=>a.id===data.activityId)?.challengeId;
+        if(data.version===2&&challengeId&&solutionRequest(data.question)){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({help:{reply:guidedReply(tutorChallenges[challengeId],data.language),source:'guided'}}));return;}
+        tutorModelCalls++;
+        const formatted='# Simple example\n\n**coins** is a value. Use `int& alias` for another name.\n\n```cpp\nint original = 3;\nint& alias = original;\nstd::cout << original;\n```\n\n- Trace the names\n- Try a different example\n\n1. Predict\n2. Check\n\n<img src=x onerror="window.tutorInjected=true">\n[unsafe](javascript:alert(1))';
+        setTimeout(()=>{res.writeHead(mode==='rate'?429:mode==='protected'?502:200,{'Content-Type':'application/json'});res.end(JSON.stringify(mode==='rate'?{error:'Demo limit'}:mode==='protected'?{error:'AI is temporarily unavailable.'}:{help:mode==='invalid'?{reply:42}:data.version===2?{reply:mode==='markdown'?formatted:(data.language==='bn'?'বাংলা ব্যাখ্যা: ':'Dynamic explanation: ')+data.question+' | Recent turns: '+data.history.length+' <img src=x onerror="window.tutorInjected=true">'}:{hintId:'parameter'}}));},300);
+        return;
+    }
     if(req.url==='/api/cpp/plan') {
         requests++; req.resume(); const n=requests;
         setTimeout(()=>{res.writeHead(fail?503:200,{'Content-Type':'application/json'});res.end(JSON.stringify(fail?{error:'Mock service unavailable'}:{plan:plan(n)}));},220);
@@ -22,7 +40,7 @@ const server = http.createServer(async (req,res)=>{
     try {const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(data);} catch {res.writeHead(404);res.end();}
 });
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function until(fn,message){for(let i=0;i<120;i++){if(await fn())return;await pause(40);}throw Error(message);}
+async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn())return;await pause(40);}throw Error(message);}
 (async()=>{
     const executable=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
     assert.ok(executable,'Chrome or Edge must already be installed; no packages are installed by this test.');
@@ -32,8 +50,8 @@ async function until(fn,message){for(let i=0;i<120;i++){if(await fn())return;awa
     const chrome=spawn(executable,['--headless=new','--no-sandbox','--disable-gpu','--disable-extensions','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:'ignore'});
     let ws;
     try {
-        await until(()=>fs.existsSync(path.join(profile,'DevToolsActivePort')),'Browser did not start');
-        const port=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];
+        let port;
+        await until(()=>{try{port=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];return /^\d+$/.test(port);}catch{return false;}},'Browser did not start',300);
         const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
         ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
         await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;setTimeout(()=>j(Error('WebSocket open timeout')),10000).unref();});
@@ -132,8 +150,7 @@ async function until(fn,message){for(let i=0;i<120;i++){if(await fn())return;awa
         const challengeClick=async selector=>click('.code-challenge '+selector);
         const activateByKeyboard=async selector=>{
             await send('Page.bringToFront');
-            await evaluate('document.querySelector('+JSON.stringify(selector)+').focus()');
-            assert.equal(await evaluate('document.activeElement===document.querySelector('+JSON.stringify(selector)+')'),true,'Keyboard target must hold focus: '+selector);
+            await until(()=>evaluate('(()=>{const node=document.querySelector('+JSON.stringify(selector)+');if(!node||node.disabled)return false;node.scrollIntoView({block:"nearest"});node.focus();return document.activeElement===node})()'),'Keyboard target must hold focus: '+selector);
             await send('Input.dispatchKeyEvent',{type:'keyDown',text:String.fromCharCode(13),key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
             await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
         };
@@ -335,6 +352,148 @@ async function until(fn,message){for(let i=0;i<120;i++){if(await fn())return;awa
         });
         await test('Data Analyst HTML and scripts load without new browser exceptions',async()=>{
             const before=errors.length;await send('Page.navigate',{url:origin+'/index.html'});await until(()=>evaluate(`document.readyState==='complete' && !!document.querySelector('#skills-list')`),'Data Analyst did not load');assert.equal(errors.length,before);
+        });
+        let tutorLoads=0;
+        const prepareTutor=async number=>{
+            await load(origin+'/cpp-lesson.html?skill=cpp_basics#lesson');
+            await evaluate(`(()=>{
+                localStorage.removeItem(CppLessonEvidence.key);CppLessonEvidence.setLanguage('en');
+                CppLessonEvidence.append('cpp_basics',{kind:'attempt',phase:'think',answerIndex:0,language:'en'});
+                CppLessonEvidence.append('cpp_basics',{kind:'explanation',phase:'think',language:'en'});
+                const activities=CPP_LESSON_ACTIVITIES.cpp_basics.activities,target=activities.findIndex(a=>a.id==='challenge-${number}');
+                for(const activity of activities.slice(0,target).filter(a=>a.type==='challenge')){
+                    const c=CPP_CODE_CHALLENGES[activity.challengeId];
+                    for(const blank of c.blanks)CppLessonEvidence.appendChallenge('cpp_basics',c.id,c.type==='sequence'?{kind:'add',blockId:c.solution[blank.id],language:'en'}:{kind:'select',blankId:blank.id,blockId:c.solution[blank.id],language:'en'});
+                    CppLessonEvidence.appendChallenge('cpp_basics',c.id,{kind:'attempt',language:'en'});
+                }
+                CppLessonEvidence.savePlayer('cpp_basics','challenge-${number}',activities.slice(0,target).map(a=>a.id));
+            })()`);
+            await load(origin+'/cpp-lesson.html?skill=cpp_basics&tutor_test='+(++tutorLoads)+'#activity=challenge-'+number);await activity('challenge-'+number);
+        };
+        const chooseTutorAnswer=async(number,correct)=>{
+            await evaluate(`(()=>{const c=CPP_CODE_CHALLENGES[CPP_LESSON_ACTIVITIES.cpp_basics.activities.find(a=>a.id==='challenge-${number}').challengeId],root=document.querySelector('.code-challenge');
+                if(c.type==='sequence'){
+                    while(root.querySelector('[data-challenge-action="remove"]'))root.querySelector('[data-challenge-action="remove"]').click();
+                    const ids=c.blanks.map(b=>c.solution[b.id]);if(!${correct})[ids[0],ids[1]]=[ids[1],ids[0]];
+                    ids.forEach(id=>root.querySelector('[data-block-id="'+id+'"]').click());
+                }else c.blanks.forEach((b,i)=>{if(c.type==='multi')root.querySelector('[data-blank-id="'+b.id+'"]').click();const block=${correct}||i>0?c.solution[b.id]:c.blocks.find(x=>x.id!==c.solution[b.id]&&(!b.allowedBlocks||b.allowedBlocks.includes(x.id))).id;root.querySelector('[data-block-id="'+block+'"]').click();});
+                root.querySelector('[data-challenge-action="check"]').click();
+            })()`);
+        };
+        const openChat=async()=>{await click('[data-tutor-action="open"]');await until(()=>evaluate(`!!document.querySelector('[data-tutor-input]')`),'Tutor input missing');};
+        const askChat=async question=>{
+            await evaluate(`(()=>{const input=document.querySelector('[data-tutor-input]');input.value=${JSON.stringify(question)};input.dispatchEvent(new Event('input',{bubbles:true}));input.form.requestSubmit()})()`);
+            await until(()=>evaluate(`document.querySelector('.tutor-transcript').textContent.includes(${JSON.stringify(question)})&&!document.querySelector('[data-tutor-send]').disabled`),'Tutor request did not settle');
+        };
+        await test('conversation opens before attempts, generates contextual replies and remembers follow-ups beyond three turns',async()=>{
+            await prepareTutor(1);await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+            await evaluate(`sessionStorage.removeItem(CppTutorSession.key)`);await load(origin+'/cpp-lesson.html?skill=cpp_basics#activity=challenge-1');await activity('challenge-1');
+            const before=tutorRequests,permanent=await evaluate(`localStorage.getItem(CppLessonEvidence.key)`);
+            await activateByKeyboard('[data-tutor-action="open"]');assert.equal(await evaluate(`document.activeElement.matches('[data-tutor-input]')`),true);assert.equal(tutorRequests,before);
+            assert.equal(await evaluate(`localStorage.getItem(CppLessonEvidence.key)`),permanent,'Opening alone must not record assistance');
+            await evaluate(`document.querySelector('[data-tutor-input]').value='What does int& mean?';document.querySelector('[data-tutor-input]').dispatchEvent(new Event('input',{bubbles:true}));for(let i=0;i<8;i++)document.querySelector('[data-tutor-input]').form.requestSubmit()`);
+            await until(()=>tutorRequests===before+1,'Explicit question was not sent');
+            assert.equal(await evaluate(`document.querySelector('[data-block-id]').disabled`),false);
+            await until(()=>evaluate(`document.querySelectorAll('.tutor-transcript article').length===2`),'Dynamic reply missing');
+            assert.equal(tutorRequests,before+1);assert.match(await text('.tutor-transcript'),/Dynamic explanation/);
+            assert.equal(await evaluate(`document.querySelector('.tutor-transcript img')===null&&!window.tutorInjected`),true,'Model HTML must be plain text');
+            assert.equal(tutorBodies.at(-1).activityId,'challenge-1');assert.equal(tutorBodies.at(-1).interaction.attemptCount,0);
+            await askChat('Then why does the original variable change?');assert.equal(tutorBodies.at(-1).history.length,2);assert.match(tutorBodies.at(-1).history[0].content,/int&/);
+            for(const question of ['Explain it with a simpler analogy.','Show the idea step by step.','How is it different from a pointer?'])await askChat(question);
+            assert.equal(tutorRequests,before+5,'No permanent three-question limit');
+            const summary=await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.copy-reference.coins.v1'].summary`);
+            assert.equal(summary.tutor.successfulResponses,5);assert.equal(summary.firstAttemptCorrect,null);assert.equal(summary.completed,false);
+            await chooseTutorAnswer(1,true);assert.equal(await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.copy-reference.coins.v1'].summary.status`),'solved_with_ai');
+        });
+        await test('conversation switching, close/reopen, refresh, clearing and activity boundaries preserve progress and language',async()=>{
+            await askChat('Explain a reference again.');const before=tutorRequests;
+            await evaluate(`const s=document.querySelector('#interactive-language');s.value='bn';s.dispatchEvent(new Event('change'))`);
+            assert.match(await text('[data-tutor-panel]'),/AI শিক্ষক/);await askChat('এটি আরও সহজভাবে বুঝিয়ে দিন।');
+            assert.equal(tutorBodies.at(-1).language,'bn');assert.ok(tutorBodies.at(-1).history.length>=2);assert.match(await text('.tutor-transcript'),/বাংলা ব্যাখ্যা/);
+            await click('[data-tutor-action="close"]');assert.equal(await evaluate(`document.activeElement.matches('[data-tutor-action="open"]')`),true);
+            await openChat();assert.match(await text('.tutor-transcript'),/বাংলা ব্যাখ্যা/);const count=await evaluate(`document.querySelectorAll('.tutor-transcript article').length`);
+            const dialogsBefore=dialogs.length;await load(origin+'/cpp-lesson.html?skill=cpp_basics#activity=challenge-1');await activity('challenge-1');
+            assert.equal(dialogs.length,dialogsBefore);assert.equal(await evaluate(`document.querySelectorAll('.tutor-transcript article').length`),count);assert.equal(tutorRequests,before+1);
+            const evidenceBefore=await evaluate(`localStorage.getItem(CppLessonEvidence.key)`);await click('[data-tutor-action="clear"]');assert.equal(await evaluate(`document.querySelectorAll('.tutor-transcript article').length`),0);assert.equal(await evaluate(`localStorage.getItem(CppLessonEvidence.key)`),evidenceBefore,'Clearing chat must not clear assistance evidence');
+            await evaluate(`location.hash='#activity=concept-1'`);await activity('concept-1');await openChat();await askChat('What is a variable?');assert.equal(tutorBodies.at(-1).activityId,'concept-1');assert.equal(tutorBodies.at(-1).interaction,null);assert.equal(tutorBodies.at(-1).history.length,0);
+            await evaluate(`location.hash='#activity=example-1'`);await activity('example-1');assert.equal(await evaluate(`document.querySelector('.tutor-transcript')===null`),true);await openChat();await askChat('Explain this code.');assert.equal(tutorBodies.at(-1).activityId,'example-1');
+        });
+        await test('tutor follows different incorrect selections on all challenges and fits mobile in both themes',async()=>{
+            for(const n of [2,3]){
+                await prepareTutor(n);await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:true});if(await evaluate('document.documentElement.dataset.cppTheme')!==(n===2?'light':'dark'))await click('.theme-toggle');
+                await chooseTutorAnswer(n,false);await openChat();await askChat('Why might my selection be wrong?');
+                assert.equal(tutorBodies.at(-1).interaction.incorrectAttempts.length,1);assert.equal(tutorBodies.at(-1).activityId,'challenge-'+n);
+                assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);assert.equal(await evaluate(`document.querySelector('[data-block-id]:not(:disabled),[data-challenge-action="remove"]:not(:disabled)')!==null`),true);
+                await chooseTutorAnswer(n,true);assert.equal(await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges[CPP_LESSON_ACTIVITIES.cpp_basics.activities.find(a=>a.id==='challenge-${n}').challengeId].summary.status`),'solved_with_ai');
+            }
+        });
+        await test('rate, invalid output and network fallback allow retry and preserve predefined hints and reveal',async()=>{
+            await prepareTutor(1);await openChat();const before=tutorRequests;
+            for(const mode of ['rate','invalid','network']){
+                tutorMode=mode;
+                if(mode==='network')await evaluate(`window.restoreTutorFetch=window.fetch;window.fetch=(...args)=>args[0]==='/api/cpp/tutor'?Promise.reject(new TypeError('Mock network failure')):window.restoreTutorFetch(...args)`);
+                await askChat('Help me understand '+mode);if(mode==='network')await evaluate(`window.fetch=window.restoreTutorFetch`);
+                assert.ok((await text('[data-tutor-status]')).length>0);assert.match(await text('[data-tutor-panel]'),/fallback/);assert.equal(await evaluate(`document.querySelector('[data-tutor-action="retry"]')!==null`),true);
+            }
+            assert.equal(tutorRequests,before+2);tutorMode='success';await click('[data-tutor-action="retry"]');await until(()=>evaluate(`!document.querySelector('[data-tutor-send]').disabled&&document.querySelectorAll('.tutor-transcript article').length===2`),'Retry did not recover');
+            await chooseTutorAnswer(1,false);await chooseTutorAnswer(1,false);await chooseTutorAnswer(1,false);await click('[data-challenge-action="reveal"]');
+            assert.equal(await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.copy-reference.coins.v1'].summary.status`),'solution_revealed');assert.equal(await evaluate(`document.querySelector('[data-player-next]').disabled`),false);
+        });
+        await test('an in-flight tutor reply stays with its originating activity when the learner navigates',async()=>{
+            await evaluate(`location.hash='#activity=concept-1'`);await activity('concept-1');await openChat();const before=tutorRequests;
+            await evaluate(`const q=document.querySelector('[data-tutor-input]');q.value='Explain this pending context carefully.';q.dispatchEvent(new Event('input',{bubbles:true}));q.form.requestSubmit()`);
+            await until(()=>tutorRequests===before+1,'Pending request did not start');
+            await evaluate(`location.hash='#activity=example-1'`);await activity('example-1');
+            await until(()=>evaluate(`JSON.parse(sessionStorage.getItem(CppTutorSession.key)).activities['cpp_basics:concept-1'].messages.at(-1).role==='assistant'`),'Old activity reply was lost');
+            assert.equal(await evaluate(`document.querySelector('.activity-view').dataset.activityId`),'example-1');
+            assert.equal((await text('[data-tutor-panel]')).includes('pending context carefully'),false);
+            await evaluate(`location.hash='#activity=concept-1'`);await activity('concept-1');assert.match(await text('.tutor-transcript'),/pending context carefully/);assert.equal(tutorRequests,before+1);
+        });
+        await test('safe Markdown formats C++ replies, keeps stored strings intact and provides a compact expanding composer',async()=>{
+            tutorMode='markdown';await click('[data-tutor-action="clear"]');
+            for(const width of [1280,390]){
+                await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<740});
+                const initial=await evaluate(`document.querySelector('[data-tutor-input]').getBoundingClientRect().height`);assert.ok(initial<=80,'Composer should be compact by default');
+                await evaluate(`(()=>{const input=document.querySelector('[data-tutor-input]');input.value=Array(7).fill('A longer question about a reference.').join('\\n');input.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+                assert.ok(await evaluate(`document.querySelector('[data-tutor-input]').getBoundingClientRect().height>${initial}`));
+                assert.equal(await evaluate(`document.querySelector('[data-tutor-input]').scrollHeight<=document.querySelector('[data-tutor-input]').clientHeight+1`),true);
+                await click('[data-tutor-action="clear"]');
+            }
+            await askChat('Show a formatted example.');
+            assert.equal(await text('.tutor-message h4'),'Simple example');assert.equal(await text('.tutor-message strong'),'coins');
+            assert.equal(await text('.tutor-message pre code'),'int original = 3;\nint& alias = original;\nstd::cout << original;');
+            assert.equal(await evaluate(`document.querySelectorAll('.tutor-message ul li').length`),2);assert.equal(await evaluate(`document.querySelectorAll('.tutor-message ol li').length`),2);
+            assert.equal(await evaluate(`document.querySelector('.tutor-message :is(img,script,a,iframe)')===null&&!window.tutorInjected`),true);
+            const stored=await evaluate(`sessionStorage.getItem(CppTutorSession.key)`);assert.ok(stored.includes('**coins**'));assert.ok(stored.includes('```cpp'));
+            await load(origin+'/cpp-lesson.html?skill=cpp_basics#activity=concept-1');await activity('concept-1');assert.equal(await text('.tutor-message h4'),'Simple example');assert.equal(await evaluate(`sessionStorage.getItem(CppTutorSession.key)`),stored);
+            assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);tutorMode='success';
+        });
+        await test('a language switch while send awaits configuration uses the latest shared preference and keeps conversation',async()=>{
+            await click('[data-tutor-action="clear"]');
+            await evaluate(`(()=>{const s=document.querySelector('#interactive-language');s.value='en';s.dispatchEvent(new Event('change'));CppAiTutorUI.configPromise=new Promise(resolve=>window.releaseTutorConfig=resolve)})()`);
+            const before=tutorRequests;
+            await evaluate(`(()=>{const input=document.querySelector('[data-tutor-input]');input.value='Explain int& in a mixed-language question: কেন?';input.dispatchEvent(new Event('input',{bubbles:true}));input.form.requestSubmit();const s=document.querySelector('#interactive-language');s.value='bn';s.dispatchEvent(new Event('change'));window.releaseTutorConfig()})()`);
+            await until(()=>tutorRequests===before+1,'Language-race question not sent');assert.equal(tutorBodies.at(-1).language,'bn');
+            assert.match(await text('[data-tutor-panel]'),/AI শিক্ষক/);await until(()=>evaluate(`document.querySelectorAll('.tutor-transcript article').length===2`),'Bangla response missing');
+            const earlier=await text('.tutor-transcript');await askChat('Can you explain it another way?');assert.equal(tutorBodies.at(-1).language,'bn');assert.equal(tutorBodies.at(-1).history.length,2);
+            const after=tutorRequests;
+            await evaluate(`(()=>{const s=document.querySelector('#interactive-language');s.value='en';s.dispatchEvent(new Event('change'))})()`);assert.equal(tutorRequests,after);assert.ok((await text('.tutor-transcript')).includes('বাংলা ব্যাখ্যা'));assert.ok(earlier.includes('বাংলা ব্যাখ্যা'));
+            await askChat('Now explain in the selected language.');assert.equal(tutorBodies.at(-1).language,'en');assert.equal(tutorBodies.at(-1).history.length,4);
+        });
+        await test('direct solution policy is localized, uses no model calls, records guided help and preserves fallback/reveal',async()=>{
+            await prepareTutor(2);await openChat();await click('[data-tutor-action="clear"]');const before=tutorModelCalls;
+            await askChat('What is the exact correct order of all the code blocks? Give me the complete answer.');
+            assert.equal(tutorModelCalls,before);assert.match(await text('.tutor-transcript'),/Guided help/);assert.doesNotMatch(await text('.tutor-transcript'),/tryCopy|award\(/);
+            let record=await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.parameters.sequence.v1']`);
+            assert.equal(record.events.at(-1).source,'guided');assert.equal(record.summary.tutor.successfulResponses,0);assert.equal(record.summary.completed,false);assert.equal(record.summary.firstAttemptCorrect,null);
+            await evaluate(`(()=>{const s=document.querySelector('#interactive-language');s.value='bn';s.dispatchEvent(new Event('change'))})()`);
+            await askChat('সঠিক ক্রমটা দেখাও।');assert.equal(tutorModelCalls,before);assert.match(await text('.tutor-transcript'),/AI অনুরোধ ছাড়া/);
+            await askChat('Why was my choice incorrect?');assert.equal(tutorModelCalls,before+1);
+            tutorMode='protected';await askChat('Explain the value parameter another way.');assert.match(await text('[data-tutor-panel]'),/যাচাই করা সহায়তা/);tutorMode='success';
+            for(let i=0;i<3;i++)await chooseTutorAnswer(2,false);await click('[data-challenge-action="reveal"]');
+            const modelBefore=tutorModelCalls;await askChat('Tell me the correct block order.');assert.equal(tutorModelCalls,modelBefore);
+            record=await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.parameters.sequence.v1']`);assert.equal(record.summary.status,'solution_revealed');assert.equal(record.summary.tutor.successfulResponses,1);assert.equal(record.events.at(-1).source,'guided');
+            assert.equal(await evaluate(`document.querySelector('[data-player-next]').disabled`),false);
         });
         assert.deepEqual(errors,[],'Unexpected page exceptions');
         console.log(groups+' browser UI test groups passed; '+requests+' mocked generation requests; no live AI requests.');

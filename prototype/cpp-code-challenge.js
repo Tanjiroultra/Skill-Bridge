@@ -1,6 +1,6 @@
 /* Pure deterministic transitions. Never evaluate configuration or execute code. */
 (function(global,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.CppCodeChallenge=api;})(globalThis,function(){
-    function initial(){return {selection:{},attempts:0,firstAttemptCorrect:null,finalCorrect:null,hintLevel:0,hintUsage:0,revealed:false,completed:false,status:'not_started',continued:false,timestamp:null,lastIncorrect:null};}
+    function initial(){return {selection:{},attempts:0,firstAttemptCorrect:null,finalCorrect:null,hintLevel:0,hintUsage:0,revealed:false,completed:false,status:'not_started',continued:false,timestamp:null,lastIncorrect:null,tutorRequests:0,tutorResponses:0,tutorLog:[],tutorFallbacks:0};}
     function configValid(c){
         if(!c||typeof c.id!=='string'||!Number.isInteger(c.version)||!Array.isArray(c.blanks)||!c.blanks.length||!Array.isArray(c.blocks)||!c.blocks.length)throw Error('Invalid challenge configuration.');
         const blanks=c.blanks.map(b=>b.id),blocks=c.blocks.map(b=>b.id);
@@ -13,6 +13,31 @@
         const next={...state,selection:{...state.selection},timestamp};
         const event={kind:action.kind,language:action.language,timestamp,challengeId:c.id,challengeVersion:c.version};
         const available=c.blanks.map(b=>b.id);
+        if(action.kind==='tutor_request'){
+            if(state.completed||state.attempts<2||!state.lastIncorrect)throw Error('Tutor help is not available.');
+            next.tutorRequests++;
+            next.tutorLog=[...state.tutorLog,{requestNumber:next.tutorRequests,selections:{...state.lastIncorrect},timestamp,hintId:null}];
+            return {state:next,event:{...event,requestNumber:next.tutorRequests,attemptNumber:state.attempts,selections:{...state.lastIncorrect}}};
+        }
+        if(action.kind==='tutor_response'){
+            const request=state.tutorLog.find(r=>r.requestNumber===action.requestNumber);
+            if(!request||request.chat||request.hintId||!['copy','alias','order','parameter','target'].includes(action.hintId))throw Error('Invalid tutor evidence.');
+            next.tutorResponses++;
+            next.tutorLog=state.tutorLog.map(r=>r===request?{...r,hintId:action.hintId,respondedAt:timestamp}:r);
+            return {state:next,event:{...event,requestNumber:action.requestNumber,hintId:action.hintId}};
+        }
+        if(action.kind==='tutor_chat_request'){
+            next.tutorRequests++;
+            next.tutorLog=[...state.tutorLog,{requestNumber:next.tutorRequests,selections:{...(state.lastIncorrect||state.selection)},timestamp,hintId:null,chat:true}];
+            return {state:next,event:{...event,requestNumber:next.tutorRequests,attemptNumber:state.attempts}};
+        }
+        if(action.kind==='tutor_chat_response'){
+            const request=state.tutorLog.find(r=>r.requestNumber===action.requestNumber);
+            if(!request?.chat||request.respondedAt||!['ai','reviewed','guided'].includes(action.source))throw Error('Invalid tutor evidence.');
+            if(action.source==='ai')next.tutorResponses++;else next.tutorFallbacks++;
+            next.tutorLog=state.tutorLog.map(r=>r===request?{...r,respondedAt:timestamp,source:action.source}:r);
+            return {state:next,event:{...event,requestNumber:action.requestNumber,source:action.source}};
+        }
         if(action.kind==='add'||action.kind==='remove'){
             if(c.type!=='sequence'||state.completed)throw Error('Invalid sequence action.');
             const ordered=available.map(id=>state.selection[id]).filter(Boolean);
@@ -36,7 +61,7 @@
             if(state.completed||!available.every(id=>Object.hasOwn(state.selection,id)))throw Error('Select a code block before checking.');
             const correct=available.every(id=>state.selection[id]===c.solution[id]);
             next.attempts++;next.firstAttemptCorrect??=correct;next.finalCorrect=correct;
-            if(correct){next.completed=true;next.status=state.attempts===0&&state.hintUsage===0&&!state.revealed?'solved_independently':'solved_with_assistance';}
+            if(correct){next.completed=true;next.status=state.tutorResponses>0?'solved_with_ai':state.attempts===0&&state.hintUsage===0&&!state.revealed&&!state.tutorFallbacks?'solved_independently':'solved_with_assistance';}
             else {next.status='in_progress';next.lastIncorrect={...state.selection};const level=Math.max(state.hintLevel,Math.min(next.attempts,2));if(level>state.hintLevel)next.hintUsage+=level-state.hintLevel;next.hintLevel=level;}
             return {state:next,event:{...event,selections:{...state.selection},correct,attemptNumber:next.attempts,hintUsageBefore:state.hintUsage,hintLevelShown:next.hintLevel}};
         }

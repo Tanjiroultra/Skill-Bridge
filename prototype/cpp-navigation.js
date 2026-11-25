@@ -104,7 +104,7 @@
         const phase=event.detail?.phase;
         if(['think','check'].includes(phase))document.getElementById('interactive-'+phase+'-form')?.querySelectorAll('input').forEach(input=>dirty.delete(input));
     });
-    document.addEventListener('input',event=>{if(event.target.matches('textarea,input[type="radio"]'))dirty.add(event.target);});
+    document.addEventListener('input',event=>{if(event.target.matches('textarea,input[type="radio"]')&&!event.target.matches('[data-tutor-input]'))dirty.add(event.target);});
     document.addEventListener('cpp-assessment-saved',event=>{
         const form=document.getElementById(event.detail==='baseline'?'cpp-assessment-form':'expanded-followup-form');
         form?.querySelectorAll('input').forEach(input=>dirty.delete(input));

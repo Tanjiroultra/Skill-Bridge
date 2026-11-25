@@ -13,7 +13,7 @@
   const review=activities.filter(a=>a.type==='challenge'&&context.challenges[a.challengeId]&&(context.challenges[a.challengeId].firstAttemptCorrect===false||context.challenges[a.challengeId].revealed)).map(a=>a.id);
   (context.correctAnswers||[]).forEach((answer,index)=>{if(context.progress?.check?.answers?.[index]!==undefined&&context.progress.check.answers[index]!==answer)review.push('concept-'+(index+1));});
   if(context.lesson?.check?.length&&!context.lesson.check.at(-1).correct)review.push('concept-2');
-  return {completed:states.filter(s=>s.completed).length,first:states.filter(s=>s.firstAttemptCorrect===true).length,assisted:states.filter(s=>s.status==='solved_with_assistance').length,revealed:states.filter(s=>s.revealed).length,review:[...new Set(review)]};
+  return {completed:states.filter(s=>s.completed).length,first:states.filter(s=>s.firstAttemptCorrect===true).length,assisted:states.filter(s=>['solved_with_assistance','solved_with_ai'].includes(s.status)).length,revealed:states.filter(s=>s.revealed).length,review:[...new Set(review)]};
  }
  return {complete,frontier,clamp,results};
 });

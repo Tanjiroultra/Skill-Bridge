@@ -152,3 +152,4 @@ function cppLearningState(record) {
     if (record?.openedAt) return "Lesson opened";
     return "Not started";
 }
+if (typeof module !== 'undefined' && module.exports) module.exports = { lessons: CPP_LESSONS };

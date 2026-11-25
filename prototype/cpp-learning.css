@@ -96,3 +96,15 @@
 }
 @media(prefers-reduced-motion:reduce) { .has-lesson-player .activity-leaving {opacity:1;transform:none;transition:none;} .has-lesson-player .activity-entering .activity-view {animation:none;} }
 .has-lesson-player[data-activity="lesson"] .lesson-steps { display:none; }
+.cpp-platform .tutor-chat { margin: 22px 0; min-width: 0; }
+.cpp-platform .tutor-chat textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 14px; min-height: 44px; overflow-y: hidden; resize: vertical; }
+.cpp-platform .tutor-transcript { max-height: 420px; overflow-y: auto; overflow-wrap: anywhere; }
+.cpp-platform .tutor-transcript article { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cpp-platform .tutor-message { white-space: pre-wrap; }
+.cpp-platform .tutor-message > p,.cpp-platform .tutor-message li { white-space: normal; line-height: 1.7; }
+.cpp-platform .tutor-message > :first-child { margin-top: 8px; }
+.cpp-platform .tutor-message :is(h4,h5,h6) { font-size: 1rem; margin: 16px 0 8px; }
+.cpp-platform .tutor-message pre { background: var(--code); color: var(--code-ink); padding: 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cpp-platform .tutor-message code { font-family: Consolas, monospace; }
+.cpp-platform .tutor-message :not(pre) > code { background: var(--code); color: var(--code-ink); border-radius: 4px; padding: 1px 4px; }
+.cpp-platform .tutor-chat button { max-width: 100%; white-space: normal; margin: 4px; }

@@ -47,7 +47,7 @@ const CppCodeChallengeUI = {
             button(t.hint,'hint',controls,()=>{commit({kind:'hint'});render();focus('[data-challenge-guidance]');},!state.attempts||state.completed||state.hintLevel>=t.hints.length);
             button(t.reveal,'reveal',controls,()=>{commit({kind:'reveal'});render();focus('[data-challenge-feedback]');},state.completed||state.attempts<config.revealAfter);
             const feedback=el('div',undefined,root);feedback.dataset.challengeFeedback='true';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
-            el('p',t.status[state.status],feedback,'challenge-status');
+            el('p',state.status==='solved_with_ai'?CppTutorCatalog.ui[language].aiSolved:t.status[state.status],feedback,'challenge-status');
             if(state.revealed){el('p',t.explained,feedback);}
             else if(state.completed){el('p',t.correct,feedback);}
             else if(state.attempts){
@@ -62,6 +62,7 @@ const CppCodeChallengeUI = {
             else el('p',t.nextLocked,root,'muted');
             el('p',t.caution,root,'muted');
         }
+        session.redraw=()=>{if(root.isConnected)render();};
         render();return engine.replay(config,session.events);
     }
 };

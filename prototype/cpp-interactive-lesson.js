@@ -5,6 +5,7 @@ const CppInteractiveLesson = {
         const pack=CPP_BILINGUAL_LESSONS[id],model=CppLessonEvidence;
         let language=model.language(),events=[],studied=false,storageFailed=false,savedLesson={},progress={};
         const challengeSessions={};
+        const tutorConversations=CppTutorSession.create({getItem:key=>sessionStorage.getItem(key),setItem:(key,value)=>sessionStorage.setItem(key,value)});
         let selected={think:null,check:null},hintVisible={think:false,check:false},revealed={think:false,check:false};
         try{savedLesson=model.read().lessons[id]||{};events=savedLesson.events||[];}catch{storageFailed=true;}
         const post=document.createElement('section');post.id='interactive-understanding';post.className='bilingual-lesson';
@@ -144,6 +145,24 @@ const CppInteractiveLesson = {
                 view.appendChild(post);renderQuestion('check',post,studied);el('p',text().labels.caution,post);
                 el('h2',ui().knowledgeTitle,view);el('p',ui().knowledgeInstructions,view);view.append(legacyNodes[2],legacyNodes[3],legacyNodes[4]);legacyNodes[2].querySelector('button').textContent=ui().submit;legacyNodes[3].textContent=ui().retry;
             }else renderSummary(view);
+            const chat=tutorConversations.get(id,a.id);
+            const tutorEvidence=(kind,ticket,source)=>{
+                if(a.type==='challenge'){
+                    const config=CPP_CODE_CHALLENGES[a.challengeId],session=challengeSessions[config.id];
+                    const action={kind:kind==='request'?'tutor_chat_request':'tutor_chat_response',language,...(kind==='response'?{requestNumber:ticket,source}:{})};
+                    try{session.events=model.appendChallenge(id,config.id,action,localStorage,session.events);}
+                    catch{session.events=CppCodeChallenge.next(config,session.events,action);session.unsaved=true;chat.evidenceUnsaved=true;}
+                    const state=CppCodeChallenge.replay(config,session.events);session.redraw?.();updateNavigation();return state.tutorRequests;
+                }
+                try{if(kind==='request'||source==='ai')model.recordTutor(id,a.id,kind);}
+                catch{chat.evidenceUnsaved=true;}
+            };
+            CppAiTutorUI.mount({lessonId:id,activity:a,parent:body,language,getLanguage:()=>language,session:chat,conversations:tutorConversations,
+                interaction:()=>{
+                    if(a.type!=='challenge')return null;
+                    const session=challengeSessions[a.challengeId],state=CppCodeChallenge.replay(CPP_CODE_CHALLENGES[a.challengeId],session.events);
+                    return {selection:state.selection,incorrectAttempts:session.events.filter(e=>e.kind==='attempt'&&!e.correct).slice(-2).map(e=>e.selections),attemptCount:state.attempts,hintLevel:state.hintLevel,completed:state.completed};
+                },onRequest:()=>tutorEvidence('request'),onResponse:(ticket,source)=>tutorEvidence('response',ticket,source)});
             const controls=el('nav',undefined,body,'activity-navigation');controls.setAttribute('aria-label',ui().activity);
             const previous=el('button',ui().previous,controls,'button button-secondary');previous.type='button';previous.dataset.playerPrevious='true';previous.disabled=index===0;previous.addEventListener('click',()=>{if(busy||!index)return;busy=true;show(activities[index-1].id,{push:true,animate:true});});
             if(index<activities.length-1){const next=el('button',ui().continue,controls,'button button-primary');next.type='button';next.dataset.playerNext='true';next.addEventListener('click',goNext);}
