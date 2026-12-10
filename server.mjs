@@ -9,6 +9,7 @@ import { conversationalTutor } from './services/cpp-tutor-chat.mjs';
 import { createAiLimits } from './services/ai-limits.mjs';
 import { logCppAiFailure } from './services/ai-diagnostics.mjs';
 import { createAiConnectivityProbe } from './services/ai-connectivity-probe.mjs';
+import {careerGuide} from './services/career-guide.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(PROJECT_DIR, 'prototype');
@@ -276,6 +277,13 @@ const server = createServer(async (request, response) => {
       enabled: Boolean(process.env.OPENAI_API_KEY?.trim()),
       model: process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL
     });
+    return;
+  }
+  if(request.method==='POST'&&pathname==='/api/career/guide'){
+    let release;
+    try{const data=await readRequestJson(request);const guide=await careerGuide.help(data,()=>{release=aiLimits.reserve();});sendJson(response,200,{guide});}
+    catch(error){sendAiError(response,error);}
+    finally{release?.();}
     return;
   }
   if (

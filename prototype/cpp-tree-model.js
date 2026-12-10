@@ -24,7 +24,7 @@ const CppTree = (() => {
         const badges = [];
         if (!topic.lessonId) badges.push('Future content');
         else if (topic.coverage === 'partial') badges.push('Partial lesson');
-        if (recommendation) badges.push(recommendation.correct < 2 ? 'Recommended' : 'Optional revision');
+        if (recommendation) badges.push(recommendation.status ? ({recommended:'Recommended',optional:'Optional revision',deprioritized:'Foundations deprioritized',unassessed:'Not assessed'})[recommendation.status] : recommendation.correct < 2 ? 'Recommended' : 'Optional revision');
         if (p?.studiedAt && p?.check?.passed) badges.push(topic.coverage === 'partial' ? 'Related lesson completed' : 'Lesson completed');
         else if (p?.openedAt) badges.push('Currently studying');
         else badges.push('Not started');

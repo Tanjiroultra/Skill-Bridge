@@ -1,0 +1,21 @@
+#journey-content { max-width: 850px; margin: 1.5rem auto 4rem; }
+#journey-language { display:flex; gap:.5rem; justify-content:flex-end; flex-wrap:wrap; margin-block:1rem; }
+#journey-language button { background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-height:44px; cursor:pointer; }
+#journey-language [aria-pressed="true"] { outline:2px solid var(--accent); }
+.journey-card { border:1px solid var(--line); border-radius:18px; padding:24px; margin-block:18px; background:var(--surface); }
+.journey-card p { line-height:1.7; overflow-wrap:anywhere; }
+.journey-controls { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-block:18px; }
+.journey-controls label { display:flex; flex-direction:column; gap:8px; }
+#journey-content input,#journey-content select,#journey-content textarea { box-sizing:border-box; max-width:100%; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
+#journey-content input[type="search"] { width:100%; }
+#journey-content textarea { width:100%; min-height:70px; height:90px; }
+#journey-content table { width:100%; border-collapse:collapse; }
+#journey-content th,#journey-content td { border:1px solid var(--line); padding:12px; vertical-align:top; text-align:left; overflow-wrap:anywhere; }
+.journey-table { overflow-x:auto; }
+#journey-content pre { background:var(--code); color:var(--code-ink); padding:15px; border-radius:8px; }
+.journey-note { border-inline-start:3px solid var(--accent); padding:12px 18px; background:var(--mint); border-radius:8px; }
+.guide-messages article { padding:15px; margin-block:12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere; }
+.guide-messages article p { margin-block:8px; }
+#journey-content .support-label { font-weight:600; color:var(--ink-soft); }
+#journey-content progress { width:100%; }
+@media(max-width:600px){.journey-card{padding:16px;}#journey-content h1{font-size:28px}.journey-controls{display:block}.journey-controls label{margin-block:12px}#journey-content th,#journey-content td{padding:8px;font-size:14px}}

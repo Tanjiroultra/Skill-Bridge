@@ -97,6 +97,7 @@
     route();
     // Warn only when leaving this document with unsaved work, not on internal view changes.
     const dirty=new Set();
+    document.addEventListener('cpp-adaptive-answer-saved',()=>{for(const input of dirty)if(input.name==='adaptive-answer')dirty.delete(input);});
     document.addEventListener('cpp-lesson-check-saved',()=>{
         document.querySelectorAll('#lesson-check-form input').forEach(input=>dirty.delete(input));
     });

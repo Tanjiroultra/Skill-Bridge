@@ -11,11 +11,17 @@ const baseline = assessment.score('baseline', Object.fromEntries(assessment.bank
 let requests=0, reviews=0, fail=false, groups=0;
 let tutorRequests=0,tutorMode='success',tutorBodies=[];
 let tutorModelCalls=0;
+let careerCalls=0,careerMode='success',careerBodies=[];
 const tutorActivities=require('../prototype/careers/cpp-lesson-activities.js').cpp_basics.activities;
 const tutorChallenges=require('../prototype/careers/cpp-code-challenges.js');
 const tutorProtection=import('../services/cpp-tutor-protection.mjs');
 const plan = n => ({summary:'Mock personalized exercise set '+n,tasks:['cpp_basics','dsa','git'].map(skill_id=>({skill_id,title:skill_id+' exercise '+n,detail:'Work through example input and explain your solution.',proof:'Show the solution and edge cases.'}))});
 const server = http.createServer(async (req,res)=>{
+    if(req.url==='/data/industry-evidence.v1.json'){res.setHeader('Content-Type','application/json');res.end(fs.readFileSync(path.join(root,'../data/industry-evidence.v1.json')));return;}
+    if(req.url==='/api/career/guide'){
+        careerCalls++;let raw='';for await(const part of req)raw+=part;const data=JSON.parse(raw);careerBodies.push(data);
+        setTimeout(()=>{res.setHeader('Content-Type','application/json');res.statusCode=careerMode==='fail'?503:200;res.end(JSON.stringify(careerMode==='fail'?{error:'Unavailable'}:{guide:{reply:data.language==='bn'?'**পরামর্শ:** ছোট project দিয়ে শুরু করুন। এটি চাকরির নিশ্চয়তা নয়।':'**Suggestion:** explore daily work with a small project. <script>window.careerInjected=true</script>',careerIds:['backend']}}));},180);return;
+    }
     if(req.url==='/api/cpp/tutor/config'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({inputChars:3000,historyMessages:16,historyChars:16000,outputChars:16000,timeoutMs:20000}));return;}
     if(req.url==='/api/cpp/tutor'){
         tutorRequests++;let body='';for await(const chunk of req)body+=chunk;tutorBodies.push(JSON.parse(body));
@@ -127,6 +133,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             for(const width of [1280,390])for(const theme of ['light','dark']){
                 await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width===390});
                 await load(origin+'/cpp.html#assessment'); await evaluate(`localStorage.setItem('skillbridge.cpp.baseline.v1',JSON.stringify({careerId:'cpp',score:0,totalQuestions:4,results:CPP_BASELINE_QUESTIONS.map(q=>({questionId:q.id,skillId:q.skillId,isCorrect:false})),completedAt:new Date().toISOString()}))`);
+                await evaluate(`document.querySelector('#fixed-diagnostic').open=true`);
                 await evaluate(`localStorage.setItem('skillbridge.cpp.theme.v1',${JSON.stringify(theme)})`);
                 // Toggle through the actual theme control when necessary.
                 if(await evaluate(`document.documentElement.dataset.cppTheme`)!==theme)await click('.theme-toggle');
@@ -271,7 +278,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             await load(origin+'/cpp-lesson.html?skill=cpp_basics#practice');
             assert.equal(await text('.practice-exercise-title'),'ফাংশন ব্যবহার করে স্কোর বাড়ান');
             assert.equal(await evaluate(`document.querySelector('#lesson-exercise-output textarea').value`),'// updated lesson-only reference work');
-            await evaluate(`const select=document.querySelector('#practice-language');select.value='en';select.dispatchEvent(new Event('change'))`);
+            await evaluate(`(()=>{const select=document.querySelector('#practice-language');select.value='en';select.dispatchEvent(new Event('change'))})()`);
             assert.equal(await text('.practice-exercise-title'),'Increase a Score Using a Function');
             await load(origin+'/cpp.html#practice');assert.match(await text('#cpp-ai-plan-output'),/Count vowels/);assert.equal(await text('#generate-cpp-ai-plan'),'View My Exercises');
             assert.equal(await evaluate(`document.querySelector('#cpp-ai-plan-output textarea').value`),'// preserved vowel solution');
@@ -324,7 +331,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             assert.equal(await evaluate(`document.querySelector('#lesson-exercise-output textarea').value`),expectedCode);
             await evaluate(`location.hash='#activity=think'`);await activity('think');
             assert.equal(await evaluate(`document.querySelector('#interactive-language').value`),'en');
-            await evaluate(`const select=document.querySelector('#interactive-language');select.value='bn';select.dispatchEvent(new Event('change'));location.hash='#practice'`);
+            await evaluate(`(()=>{const select=document.querySelector('#interactive-language');select.value='bn';select.dispatchEvent(new Event('change'));location.hash='#practice'})()`);
             await until(()=>evaluate(`document.body.dataset.activity==='practice'`),'Practice navigation failed');
             assert.equal(await evaluate(`document.querySelector('#practice-language').value`),'bn');
             assert.equal(await text('.practice-exercise-title'),'ফাংশন ব্যবহার করে স্কোর বাড়ান');
@@ -407,7 +414,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
         });
         await test('conversation switching, close/reopen, refresh, clearing and activity boundaries preserve progress and language',async()=>{
             await askChat('Explain a reference again.');const before=tutorRequests;
-            await evaluate(`const s=document.querySelector('#interactive-language');s.value='bn';s.dispatchEvent(new Event('change'))`);
+            await evaluate(`(()=>{const s=document.querySelector('#interactive-language');s.value='bn';s.dispatchEvent(new Event('change'))})()`);
             assert.match(await text('[data-tutor-panel]'),/AI শিক্ষক/);await askChat('এটি আরও সহজভাবে বুঝিয়ে দিন।');
             assert.equal(tutorBodies.at(-1).language,'bn');assert.ok(tutorBodies.at(-1).history.length>=2);assert.match(await text('.tutor-transcript'),/বাংলা ব্যাখ্যা/);
             await click('[data-tutor-action="close"]');assert.equal(await evaluate(`document.activeElement.matches('[data-tutor-action="open"]')`),true);
@@ -441,7 +448,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
         });
         await test('an in-flight tutor reply stays with its originating activity when the learner navigates',async()=>{
             await evaluate(`location.hash='#activity=concept-1'`);await activity('concept-1');await openChat();const before=tutorRequests;
-            await evaluate(`const q=document.querySelector('[data-tutor-input]');q.value='Explain this pending context carefully.';q.dispatchEvent(new Event('input',{bubbles:true}));q.form.requestSubmit()`);
+            await evaluate(`(()=>{const q=document.querySelector('[data-tutor-input]');q.value='Explain this pending context carefully.';q.dispatchEvent(new Event('input',{bubbles:true}));q.form.requestSubmit()})()`);
             await until(()=>tutorRequests===before+1,'Pending request did not start');
             await evaluate(`location.hash='#activity=example-1'`);await activity('example-1');
             await until(()=>evaluate(`JSON.parse(sessionStorage.getItem(CppTutorSession.key)).activities['cpp_basics:concept-1'].messages.at(-1).role==='assistant'`),'Old activity reply was lost');
@@ -494,6 +501,84 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             const modelBefore=tutorModelCalls;await askChat('Tell me the correct block order.');assert.equal(tutorModelCalls,modelBefore);
             record=await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.parameters.sequence.v1']`);assert.equal(record.summary.status,'solution_revealed');assert.equal(record.summary.tutor.successfulResponses,1);assert.equal(record.events.at(-1).source,'guided');
             assert.equal(await evaluate(`document.querySelector('[data-player-next]').disabled`),false);
+        });
+        await test('adaptive diagnostic is default, validates a selection, resumes and switches shared language without changing questions',async()=>{
+            await load(origin+'/cpp.html#assessment');
+            assert.equal(await evaluate(`document.querySelector('#fixed-diagnostic').open`),false);
+            await evaluate(`localStorage.setItem('skillbridge.cpp.ratings.v1',JSON.stringify({ratings:{cpp_basics:3,dsa:2,debugging:0,git:0}}));localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','en')`);
+            await load(origin+'/cpp.html#assessment');
+            await evaluate(`[...document.querySelectorAll('#adaptive-assessment button')].find(b=>b.textContent==='Start adaptive assessment').click()`);
+            const first=await evaluate(`document.querySelector('#adaptive-form fieldset').dataset.questionId`);
+            await evaluate(`document.querySelector('#adaptive-form').requestSubmit()`);
+            assert.match(await text('#adaptive-status'),/Choose one answer/);assert.equal(await evaluate(`CppAdaptive.readDraft().results.length`),0);
+            await evaluate(`document.querySelector('#adaptive-form input[value="0"]').click()`);
+            await click('[data-language="bn"]');assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.lessonLanguage.v1')`),'bn');assert.match(await text('#adaptive-form'),/[\u0980-\u09FF]/);
+            assert.equal(await evaluate(`document.querySelector('#adaptive-form fieldset').dataset.questionId`),first);assert.equal(await evaluate(`document.querySelector('#adaptive-form input:checked').value`),'0');
+            await evaluate(`document.querySelector('#adaptive-form').requestSubmit()`);
+            const draft=await evaluate(`CppAdaptive.readDraft()`);assert.equal(draft.results.length,1);
+            await load(origin+'/cpp.html#assessment');assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.lessonLanguage.v1')`),'bn');assert.deepEqual(await evaluate(`CppAdaptive.readDraft()`),draft);
+            const next=await evaluate(`document.querySelector('#adaptive-form fieldset').dataset.questionId`);
+            await click('[data-language="en"]');assert.equal(await evaluate(`document.querySelector('#adaptive-form fieldset').dataset.questionId`),next);assert.match(await text('#adaptive-form'),/Submit answer/);
+        });
+        await test('adaptive cards fit desktop/mobile and both themes; keyboard submission, results, persistence and tree retain progress',async()=>{
+            const before=await evaluate(`localStorage.getItem('skillbridge.cpp.learning.v1')`);
+            for(const width of [1280,390])for(const theme of ['light','dark']){
+                await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width===390});
+                if(await evaluate(`document.documentElement.dataset.cppTheme`)!==theme)await click('.theme-toggle');
+                assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
+                assert.equal(await evaluate(`(()=>{const f=document.querySelector('#adaptive-form fieldset'),r=f.getBoundingClientRect(),l=f.querySelector('legend').getBoundingClientRect();return l.top>=r.top&&l.bottom<=r.bottom&&l.left>=r.left&&l.right<=r.right+1})()`),true);
+            }
+            await evaluate(`document.querySelector('#adaptive-form input').focus()`);
+            await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+            assert.equal(await evaluate(`document.querySelector('#adaptive-form input').checked`),true);
+            const calls=tutorRequests+requests;
+            await evaluate(`while(CppAdaptive.readDraft().status!=='completed'){const s=CppAdaptive.readDraft(),q=CppAdaptive.next(s);document.querySelector('#adaptive-form input[value="'+q.correctIndex+'"]').click();document.querySelector('#adaptive-form').requestSubmit();}`);
+            assert.equal(await evaluate(`CppAdaptive.latest().results.length`),16);assert.match(await text('#adaptive-results'),/Raw accuracy:|সরাসরি সঠিক/);assert.match(await text('#adaptive-results'),/not comparable|তুলনা/);assert.equal(tutorRequests+requests,calls);
+            const history=await evaluate(`localStorage.getItem(CppAdaptive.key)`);await load(origin+'/cpp.html#assessment');assert.equal(await evaluate(`localStorage.getItem(CppAdaptive.key)`),history);assert.ok(await evaluate(`!!document.querySelector('#adaptive-results')`));
+            assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.learning.v1')`),before);
+            await load(origin+'/cpp-roadmap.html#subject=cpp-language');assert.match(await text('#tree-content'),/Recommended|Optional revision|Foundations deprioritized|Not assessed/);
+            assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.learning.v1')`),before);
+        });
+        await test('career entry/search/filter/shortlist/comparison work and retain existing learner data',async()=>{
+            const old=await evaluate(`({learning:localStorage.getItem('skillbridge.cpp.learning.v1'),work:localStorage.getItem('skillbridge.cpp.work.v1'),adaptive:localStorage.getItem(CppAdaptive.key)})`);
+            await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','en')`);await load(origin+'/journey.html#home');assert.match(await text('#journey-content'),/Where are you/);assert.equal(careerCalls,0);
+            await evaluate(`document.querySelector('#journey-content .journey-card button').click()`);await pause(80);assert.equal(await evaluate('location.hash'),'#explore');
+            assert.equal(await evaluate(`document.querySelectorAll('#career-results .journey-card').length`),12);
+            await evaluate(`(()=>{const search=document.querySelector('#career-search');search.value='cybersecurity';search.dispatchEvent(new Event('input'))})()`);assert.match(await text('#career-results'),/Cybersecurity/);
+            await evaluate(`document.querySelector('#career-search').value='';document.querySelector('#career-search').dispatchEvent(new Event('input'))`);
+            for(const title of ['Backend Software Engineering','Software Quality Assurance'])await evaluate(`[...document.querySelectorAll('#career-results .journey-card')].find(c=>c.querySelector('h2').textContent===${JSON.stringify(title)}).querySelector('button').click()`);
+            await evaluate(`location.hash='compare'`);await pause(60);assert.match(await text('#career-comparison'),/Backend Software Engineering/);assert.match(await text('#career-comparison'),/Software Quality Assurance/);
+            const current=await evaluate(`({learning:localStorage.getItem('skillbridge.cpp.learning.v1'),work:localStorage.getItem('skillbridge.cpp.work.v1'),adaptive:localStorage.getItem(CppAdaptive.key)})`);assert.deepEqual(current,old);
+        });
+        await test('career profiles honestly label unsupported assessment, selection persists and browser history returns to exploration',async()=>{
+            await evaluate(`location.hash='career=backend'`);await pause(60);assert.match(await text('#journey-content'),/not yet supported/);assert.equal(await evaluate(`!!document.querySelector('#journey-content a[href="cpp.html#assessment"]')`),false);
+            await evaluate(`[...document.querySelectorAll('#journey-content button')].find(b=>b.textContent==='Select this career goal').click()`);await pause(60);assert.equal(await evaluate(`CareerJourney.read().goal`),'backend');assert.match(await text('#journey-content'),/independent study\/project/);
+            await load(origin+'/journey.html#plan');assert.equal(await evaluate(`CareerJourney.read().goal`),'backend');
+            await evaluate(`location.hash='explore'`);await pause(40);await evaluate(`location.hash='career=frontend'`);await pause(40);await evaluate(`history.back()`);await until(()=>evaluate(`location.hash==='#explore'`),'Career browser back failed');assert.ok(await evaluate(`!!document.querySelector('#career-search')`));
+        });
+        await test('industry filters show real occupational source only for US, gaps avoid invented API competence and plan responds to study time',async()=>{
+            await evaluate(`CareerJourney.save({goal:'software-engineer',market:'BD'})`);await load(origin+'/journey.html#industry');assert.match(await text('#journey-content'),/No qualifying current evidence/);
+            await evaluate(`(()=>{const market=[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='US'));market.value='US';market.dispatchEvent(new Event('change'))})()`);await pause(60);assert.match(await text('#journey-content'),/O\*NET/);assert.match(await text('#journey-content'),/Qualifying current postings: 0/);
+            await evaluate(`location.hash='gaps'`);await pause(60);assert.match(await text('#journey-content'),/Not yet assessed/);assert.match(await text('#journey-content'),/REST API/);
+            await evaluate(`location.hash='plan'`);await pause(60);const before=await text('#journey-content');await evaluate(`(()=>{const h=document.querySelector('#preference-hours');h.value='1';h.dispatchEvent(new Event('change'))})()`);await pause(60);assert.notEqual(await text('#journey-content'),before);assert.equal(await evaluate(`CareerJourney.read().hours`),1);
+            await evaluate(`location.hash='impact'`);await pause(60);assert.match(await text('#journey-content'),/not comparable evidence of improvement/);assert.match(await text('#journey-content'),/Independent challenge/);
+        });
+        await test('career guide is explicit, duplicate guarded, safely formatted, bilingual with retained history and graceful failure',async()=>{
+            await evaluate(`location.hash='guide'`);await pause(60);const count=careerCalls;assert.equal(careerCalls,count);
+            await evaluate(`(()=>{const input=document.querySelector('#career-guide-form textarea');input.value='Explain backend work';input.dispatchEvent(new Event('input'));input.form.requestSubmit();input.form.requestSubmit()})()`);await until(()=>careerCalls===count+1,'Career guide request missing');await until(()=>evaluate(`!!document.querySelector('.guide-messages strong')`),'Guide reply missing');assert.equal(careerCalls,count+1);assert.equal(await evaluate(`window.careerInjected`),undefined);assert.ok(await evaluate(`!!document.querySelector('.guide-messages article strong')`));
+            const transcript=await evaluate(`sessionStorage.getItem('skillbridge.careerGuide.v1')`);await click('[data-language="bn"]');assert.equal(await evaluate(`sessionStorage.getItem('skillbridge.careerGuide.v1')`),transcript);assert.equal(careerCalls,count+1);
+            await evaluate(`(()=>{const input=document.querySelector('#career-guide-form textarea');input.value='আরও ব্যাখ্যা করুন';input.dispatchEvent(new Event('input'));input.form.requestSubmit()})()`);await until(()=>careerCalls===count+2,'Bangla career request missing');await until(()=>evaluate(`document.querySelectorAll('.guide-messages article').length===4`),'Bangla guide response missing');assert.equal(careerBodies.at(-1).language,'bn');assert.equal(careerBodies.at(-1).history.length,2);
+            careerMode='fail';await evaluate(`(()=>{const input=document.querySelector('#career-guide-form textarea');input.value='Explain more';input.dispatchEvent(new Event('input'));input.form.requestSubmit()})()`);await until(()=>evaluate(`!document.querySelector('#career-guide-form button').disabled`),'Guide failure did not recover');assert.match(await text('#journey-content'),/provider/);careerMode='success';
+            await load(origin+'/journey.html#guide');assert.equal(await evaluate(`document.querySelectorAll('.guide-messages article').length`),4);
+        });
+        await test('new journey views support both themes, shared language, mobile, keyboard and existing direct routes',async()=>{
+            for(const width of [1280,390])for(const theme of ['light','dark']){
+                await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width===390});
+                if(await evaluate(`document.documentElement.dataset.cppTheme`)!==theme)await click('.theme-toggle');
+                for(const route of ['home','explore','career=software-engineer','gaps','plan','impact','guide','academic']){await evaluate(`location.hash=${JSON.stringify(route)}`);await pause(35);assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,route+' '+width+' '+theme);}
+            }
+            await activateByKeyboard('[data-language="en"]');assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.lessonLanguage.v1')`),'en');
+            await load(origin+'/cpp-roadmap.html');assert.ok(await evaluate(`!!document.querySelector('.platform-nav a[href="journey.html"]')`));await load(origin+'/cpp-lesson.html?skill=cpp_basics');assert.ok(await evaluate(`!!document.querySelector('#cpp-lesson-content')`));
         });
         assert.deepEqual(errors,[],'Unexpected page exceptions');
         console.log(groups+' browser UI test groups passed; '+requests+' mocked generation requests; no live AI requests.');

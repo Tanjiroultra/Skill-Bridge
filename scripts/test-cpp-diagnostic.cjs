@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const A=require('../prototype/cpp-assessment.js');
+const Adaptive=require('../prototype/cpp-adaptive.js');
 const root=path.join(__dirname,'..');
 const ratings={cpp_basics:3,dsa:1,debugging:2,git:0};
 const answers=(form,mask=65535)=>Object.fromEntries(A.bank[form].map((q,i)=>[q.id,mask&(1<<i)?q.correctIndex:(q.correctIndex+1)%q.options.length]));
@@ -80,10 +81,11 @@ test('curriculum references resolve, prerequisites are acyclic and lessons remai
     const child=spawn(process.execPath,['--input-type=module','-e',code],{cwd:root,env:{...process.env,PORT:'4188',GROQ_API_KEY:'mock-only'},stdio:['ignore','pipe','pipe']});
     try{
         await new Promise((resolve,reject)=>{child.once('error',reject);child.stdout.once('data',resolve);child.once('exit',c=>reject(Error('Server exited '+c)));setTimeout(()=>reject(Error('Server startup timed out')),5000).unref();});
-        for(const body of [legacy,{ratings,assessment:record}]){const r=await fetch('http://127.0.0.1:4188/api/cpp/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,200);assert.equal((await r.json()).plan.tasks.length,3);}
+        let adaptive=Adaptive.create(ratings);while(Adaptive.next(adaptive))adaptive=Adaptive.answer(adaptive,Adaptive.next(adaptive).correctIndex);
+        for(const body of [legacy,{ratings,assessment:record},{ratings,assessment:adaptive}]){const r=await fetch('http://127.0.0.1:4188/api/cpp/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,200);assert.equal((await r.json()).plan.tasks.length,3);}
         const bad=await fetch('http://127.0.0.1:4188/api/cpp/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratings,assessment:{}})});assert.equal(bad.status,400);
         for(const route of ['/cpp.html','/cpp-assessment.js','/careers/cpp-diagnostic-bank.js','/careers/cpp-curriculum.js','/cpp-diagnostic-ui.js','/cpp-lesson.html?skill=git','/','/lesson.html?skill=business'])assert.equal((await fetch('http://127.0.0.1:4188'+route)).status,200);
-        console.log('PASS HTTP AI route (legacy/expanded/invalid) and 8 page/asset routes');groups++;
+        console.log('PASS HTTP AI route (legacy/expanded/adaptive/invalid) and 8 page/asset routes');groups++;
     }finally{child.kill();}
     console.log(`${groups} expanded-diagnostic test groups passed.`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

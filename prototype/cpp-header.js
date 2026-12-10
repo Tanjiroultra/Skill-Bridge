@@ -2,6 +2,9 @@
 (() => {
     const header=document.querySelector('.topbar'),nav=document.querySelector('.platform-nav');
     if(!header||!nav)return;
+    if(!document.querySelector('#journey-content')){
+        const explore=document.createElement('a');explore.href='journey.html';explore.textContent='Explore careers';nav.append(explore);
+    }
     const shell=document.createElement('div');shell.className='sticky-platform-header';
     header.before(shell);shell.append(header,nav);
     const menu=document.createElement('button');menu.type='button';menu.className='mobile-menu-toggle';menu.textContent='Menu';

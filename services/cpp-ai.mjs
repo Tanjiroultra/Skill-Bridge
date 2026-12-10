@@ -1,4 +1,5 @@
 import CppAssessment from '../prototype/cpp-assessment.js';
+import CppAdaptive from '../prototype/cpp-adaptive.js';
 import { tagAiFailure, diagnosticFetch, diagnosticResponseJson } from './ai-diagnostics.mjs';
 const SKILLS = {
     cpp_basics: "C++ Fundamentals",
@@ -57,6 +58,7 @@ const PLAN_SCHEMA = {
 function validateInput(data) {
 
     if (data?.assessment !== undefined) {
+        if(data.assessment?.assessmentVersion===3)return CppAdaptive.valid(data.assessment,true)&&CppAssessment.validRatings(data.ratings);
         return CppAssessment.valid(data.assessment) && data.assessment.form === 'baseline' &&
             CppAssessment.validRatings(data.ratings);
     }
@@ -115,7 +117,17 @@ export async function generateCppPlan(data, beforeRequest = () => {}) {
         );
     }
 
-    const learnerSkills = data.assessment ? {
+    const learnerSkills = data.assessment?.assessmentVersion===3 ? {
+        assessmentType:'adaptive-v3',evidence:CppAdaptive.evidence(data.assessment),
+        confidenceAtAssessment:data.assessment.ratings,currentConfidence:data.ratings,
+        questionResults:data.assessment.results,
+        incorrectAnswers:data.assessment.results.filter(r=>!r.isCorrect).map(r=>{
+            const q=CppAdaptive.bank.items.find(q=>q.id===r.questionId);
+            return {questionId:q.id,competencyId:q.competencyId,topicId:q.topicId,difficulty:q.difficulty,
+                question:q.en.question,code:q.code,selectedAnswer:q.en.options[r.answerIndex],explanation:q.en.explanation};
+        }),
+        recommendedTopics:CppAdaptive.recommendations(data.assessment).map(t=>({id:t.id,title:t.title,status:t.status,reason:t.reason}))
+    } : data.assessment ? {
         evidence: CppAssessment.evidence(data.assessment),
         confidenceAtAssessment: data.assessment.ratings,
         currentConfidence: data.ratings,
@@ -172,7 +184,11 @@ TARGET LEARNER:
 A university student preparing for a Software Engineering internship.
 
 VERSIONED INPUT:
-If learnerSkills is an object with evidence, use the exact competency and topic
+For assessmentType adaptive-v3, use byTier counts, observed skill strengths/gaps,
+and recommended learning levels. Do not interpret counts as fixed two-item topic
+scores. An advanced miss does not imply weak fundamentals. Four sampled items
+per competency cannot establish mastery. Recommend practice at the observed level.
+For the fixed v2 format (an evidence object without assessmentType), use the exact competency and topic
 correct/total counts, questionResults, and confidenceAtAssessment provided.
 Incorrect answers are preliminary learning signals. Prioritize topics with 0/2,
 then 1/2; confidence breaks similar priorities. Two correct answers do not

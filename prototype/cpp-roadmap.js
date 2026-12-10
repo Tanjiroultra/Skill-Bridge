@@ -2,6 +2,12 @@ function renderCppSubjectRoadmap() {
     const output = document.querySelector("#cpp-plan-output");
     const status = document.querySelector("#cpp-plan-status");
     output.replaceChildren();
+    if(typeof CppAdaptive!=='undefined') {
+        try {
+            const adaptive=CppAdaptive.latest();
+            if(adaptive){renderCppTopicRecommendations(adaptive,output,status);return;}
+        }catch {status.textContent='Adaptive assessment data could not be read. Existing records were kept.';return;}
+    }
     if (typeof CppAssessment !== 'undefined') {
         try {
             const baseline = CppAssessment.latestBaseline(CppAssessment.read());
@@ -47,4 +53,5 @@ document.querySelector("#save-cpp-ratings").addEventListener("click", renderCppS
 document.querySelector("#cpp-assessment-form").addEventListener("submit", renderCppSubjectRoadmap);
 window.addEventListener("pageshow", renderCppSubjectRoadmap);
 window.addEventListener("storage", renderCppSubjectRoadmap);
+document.addEventListener('cpp-adaptive-saved',renderCppSubjectRoadmap);
 renderCppSubjectRoadmap();

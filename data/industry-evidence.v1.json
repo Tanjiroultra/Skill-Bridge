@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "version": 1,
+      "id": "onet.software.2026",
+      "role": "software-engineer",
+      "market": "US",
+      "seniority": "all",
+      "kind": "occupation",
+      "sourceOrganization": "National Center for O*NET Development / USDOL ETA",
+      "sourceTitle": "O*NET OnLine: Software Developers, 15-1252.00",
+      "sourceUrl": "https://www.onetonline.org/link/summary/15-1252.00",
+      "publishedAt": null,
+      "collectedAt": "2026-11-25T17:02:50.621Z",
+      "permission": "O*NET OnLine content license CC BY 4.0, excluding third-party material; https://www.onetonline.org/help/license",
+      "reviewStatus": "source-checked",
+      "reviewNote": "Manually collected via browser and checked against official source with AI assistance; not an independent human review. Adapted selection of occupational tasks and technologies; not current postings or Bangladesh demand. Testing is mapped only to the registry's broad testing/test-design label; this source does not specify unit-testing methodology. SkillBridge adapted this selection; USDOL/ETA has not approved, endorsed or tested the adaptation.",
+      "extractionMethod": "manual source-linked selection, AI-assisted",
+      "excerpt": "Develop or direct software system testing or validation procedures, programming, or documentation. File versioning software — Apache Subversion SVN; Git; Version control software.",
+      "skills": [
+        {
+          "id": "testing.unit-testing",
+          "phrase": "testing or validation procedures",
+          "requirement": "occupational"
+        },
+        {
+          "id": "version-control.git",
+          "phrase": "Git",
+          "requirement": "occupational"
+        }
+      ],
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+}

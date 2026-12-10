@@ -17,6 +17,8 @@
         try {state=CppTree.readState(localStorage);} catch {state={};issues.push('Roadmap preferences could not be read.');}
         try {baseline=CppAssessment.latestBaseline(CppAssessment.read());recommendations=baseline?CppAssessment.recommendations(baseline):[];}
         catch {baseline=null;recommendations=[];issues.push('Saved diagnostic could not be read. Showing the general journey.');}
+        try {if(typeof CppAdaptive!=='undefined'){const adaptive=CppAdaptive.latest();if(adaptive){baseline=adaptive;recommendations=CppAdaptive.recommendations(adaptive);}}}
+        catch {issues.push('Adaptive records could not be validated. Existing records were preserved.');}
         warning.textContent=issues.join(' ');
     }
     function save(patch) {try {state=CppTree.saveState(localStorage,patch);}catch {warning.textContent='Roadmap preferences could not be saved. Existing records were kept.';}}
@@ -40,7 +42,7 @@
     function overview() {
         document.title=catalog.careerPath.title+' roadmap - SkillBridge';
         const current=currentTopic();
-        const next=recommendations.find(t=>t.lessonId&&!progress[t.lessonId]?.check?.passed)||catalog.topics.find(t=>t.lessonId);
+        const next=recommendations.find(t=>t.lessonId&&t.status!=='deprioritized'&&!progress[t.lessonId]?.check?.passed)||(baseline?.assessmentVersion===3?recommendations.find(t=>!t.lessonId):catalog.topics.find(t=>t.lessonId));
         const position=current||next;
         root.innerHTML=`<section class="career-intro"><p class="eyebrow">YOUR CAREER LEARNING PATH</p><h1>Software <em>Engineer</em></h1><p class="career-specialization">Programming, Problem Solving &amp; Software Development</p><p class="hero-copy">Build strong foundations, create useful software projects, and grow one focused step at a time.</p><p class="current-position">Current position: <strong>${esc(position?.title||'Explore your foundations')}</strong></p>${link(position?topicLink(position):phaseURL('foundations'),'Continue Learning','button button-primary')}<p class="overview-progress">${progressText(CppTree.subjectProgress(catalog,progress,phases.flatMap(p=>p.subjectIds)))}</p><p class="assessment-note">${baseline?'Personalized from your 16-question diagnostic.':link('cpp.html#assessment','Take the diagnostic to personalize your priorities.')}</p></section>
         <section aria-labelledby="journey-title"><div class="journey-heading"><p class="eyebrow">YOUR DIRECTION, AT A GLANCE</p><h2 id="journey-title">Five stages. One clear journey.</h2><p class="muted">Study periods are approximate educational estimates, not guarantees of completion or employment.</p></div><div class="learning-timeline career-timeline">${phases.map((phase,i)=>{
@@ -53,7 +55,7 @@
         root.innerHTML=`<nav class="breadcrumbs" aria-label="Breadcrumb">${link('#','Career Roadmap')}<span>/</span><span>${esc(phase.title)}</span></nav><section class="level-intro"><p class="eyebrow">${phase.optional?'OPTIONAL SPECIALIZATION · PLANNED':'SUBJECT ROADMAP'}</p><h1>${esc(phase.title)}</h1><p>${esc(phase.description)}</p><p class="muted">${esc(phase.period)}. Estimates vary with experience and practice.</p></section><div class="learning-timeline subject-timeline">${phase.subjectIds.map((id,i)=>{
             const subject=catalog.subjects.find(s=>s.id===id),topics=CppTree.subjectTopics(catalog,id);
             const sum=CppTree.subjectProgress(catalog,progress,[id]);
-            const priorities=topics.filter(t=>rec(t)?.correct<2).length;
+            const priorities=topics.filter(t=>rec(t)?.status?rec(t).priority:rec(t)?.correct<2).length;
             const assessed=topics.filter(t=>rec(t)).length;
             const time=topics.reduce((n,t)=>n+minutes(t),0);
             return `<article class="subject-card"><p class="stage-kicker">SUBJECT ${i+1}</p><h2>${esc(subject.title)}</h2><p class="node-time">${progressText(sum)}</p>${meter(sum,subject.title+' available lesson progress')}<div class="node-badges"><span class="node-badge">${sum.total?'Introductory lessons available':'Planned content'}</span><span class="node-badge ${priorities?'priority':''}">${priorities?priorities+' recommended topic(s)':assessed?'Optional revision':'Not assessed'}</span></div><p class="muted">Approx. ${Math.max(1,Math.round(time/60))} hours of study, checks and practice in this path.</p>${link(subjectURL(id),'Explore Subject','button button-secondary')}</article>`;

@@ -492,12 +492,13 @@ async function generateCppAiExercises(regenerate) {
         const ratingsData = JSON.parse(localStorage.getItem(CPP_STORAGE_KEY));
         let baselineData = JSON.parse(localStorage.getItem("skillbridge.cpp.baseline.v1"));
         if (typeof CppAssessment !== "undefined") baselineData = CppAssessment.latestBaseline(CppAssessment.read()) || baselineData;
+        if (typeof CppAdaptive !== 'undefined') baselineData = CppAdaptive.latest() || baselineData;
         if (!ratingsData?.ratings || !baselineData?.results) throw Error("Please save your skill ratings and complete the baseline assessment first.");
         const stored = localStorage.getItem(CPP_AI_PLAN_KEY);
         if (stored !== null && !validCppAiPlan(JSON.parse(stored)?.plan)) throw Error("Saved plan data is invalid. Existing records were kept; generation was stopped.");
         // Read history before making a request, so corrupt history cannot trigger a paid replacement request.
         if (regenerate) readCppAiHistory();
-        const requestData = baselineData.assessmentVersion === 2
+        const requestData = [2,3].includes(baselineData.assessmentVersion)
             ? {ratings:ratingsData.ratings,assessment:baselineData}
             : {ratings:ratingsData.ratings,results:baselineData.results.map(result=>({skillId:result.skillId,isCorrect:result.isCorrect}))};
         const response = await fetch("/api/cpp/plan", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestData)});

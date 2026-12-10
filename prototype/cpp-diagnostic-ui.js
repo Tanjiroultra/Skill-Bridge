@@ -2,7 +2,8 @@ function renderCppTopicRecommendations(baseline, output, status) {
     let progress={};
     try { progress=readCppLearning(); } catch { /* Preserve malformed lesson storage; lesson UI reports it. */ }
     status.textContent='Recommended topics from your latest saved expanded baseline. Prerequisites appear before dependent topics; confidence breaks otherwise similar priorities. Planned topics remain visible.';
-    const ranked=CppAssessment.recommendations(baseline);
+    const ranked=baseline.assessmentVersion===3?CppAdaptive.recommendations(baseline):CppAssessment.recommendations(baseline);
+    if(baseline.assessmentVersion===3)status.textContent='Adaptive evidence: recommendations reflect observed difficulty and gaps. Unseen topics remain unassessed. No assessment result marks a lesson completed. Planned content remains visible.';
     ranked.forEach(topic=>{
         const card=document.createElement('article'); card.className='skill-card';
         const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;card.appendChild(el);return el;};
