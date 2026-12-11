@@ -48,8 +48,8 @@ const server = http.createServer(async (req,res)=>{
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn())return;await pause(40);}throw Error(message);}
 (async()=>{
-    const executable=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
-    assert.ok(executable,'Chrome or Edge must already be installed; no packages are installed by this test.');
+    const executable=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean).find(fs.existsSync);
+    assert.ok(executable,'Chrome or Edge must already be installed (or set CHROME_PATH); no packages are installed by this test.');
     await new Promise(r=>server.listen(0,'127.0.0.1',r));
     const origin='http://127.0.0.1:'+server.address().port;
     const profile=fs.mkdtempSync(path.join(os.tmpdir(),'skillbridge-ui-'));
@@ -67,7 +67,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
         const evaluate=async expression=>{const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);return result.result.value;};
         const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
         const text=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent`);
-        const load=async url=>{const old=await evaluate('performance.timeOrigin');if((await evaluate('location.href')).split('#')[0]===url.split('#')[0]){await send('Page.navigate',{url});await send('Page.reload',{ignoreCache:true});}else await send('Page.navigate',{url});await until(async()=>{try{return await evaluate(`performance.timeOrigin!==${old} && document.readyState==='complete' && !!document.querySelector('.platform-nav')`)}catch{return false}},'Page did not load');};
+        const load=async url=>{const old=await evaluate('performance.timeOrigin');/* Same-document hash navigation followed by an immediate reload raced in newer Chrome; leave the document first so every load is a fresh page load. */if((await evaluate('location.href')).split('#')[0]===url.split('#')[0])await send('Page.navigate',{url:'about:blank'});await send('Page.navigate',{url});await until(async()=>{try{return await evaluate(`performance.timeOrigin!==${old} && document.readyState==='complete' && !!document.querySelector('.platform-nav')`)}catch{return false}},'Page did not load');};
         const test=async(name,fn)=>{await fn();groups++;console.log('PASS',name);};
         await send('Runtime.enable');await send('Page.enable');
         await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});

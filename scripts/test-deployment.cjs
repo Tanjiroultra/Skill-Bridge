@@ -85,11 +85,11 @@ async function start(env={}) {
     });
     await test('budget zero blocks AI only; hosted-origin navigation, Data Analyst assets and private-file denial',async()=>{
         const s=await start({NODE_ENV:'production',AI_REQUEST_BUDGET:'0'});try{
-            for(const route of ['/','/cpp.html','/cpp-roadmap.html','/cpp-lesson.html?skill=git','/cpp-assessment.js','/cpp-theme.js','/lesson.html?skill=business','/app.js','/data/sample_orders.csv']){
+            for(const route of ['/','/cpp.html','/cpp-roadmap.html','/cpp-lesson.html?skill=git','/cpp-assessment.js','/cpp-theme.js','/lesson.html?skill=business','/app.js','/data/sample_orders.csv','/data/sample_orders_followup.csv','/data/sample_orders_practice.csv','/data/industry-evidence.v1.json']){
                 const response=await s.get(route);assert.equal(response.status,200,route);
             }
             const home=await (await s.get('/index.html')).text();assert.match(home,/href="cpp.html#assessment"/);assert.match(home,/href="cpp-roadmap.html"/);assert.match(home,/Entry-level data analyst/);
-            for(const route of ['/.env','/.git/config','/services/cpp-ai.mjs','/server.mjs','/data/../.env'])assert.equal((await s.get(route)).status,404,route);
+            for(const route of ['/.env','/.git/config','/services/cpp-ai.mjs','/server.mjs','/data/../.env','/data/assessment_rubric.md','/data/pilot_plan.md','/data/applied_task_rubric.md','/data/README.md'])assert.equal((await s.get(route)).status,404,route);
             assert.equal((await s.post('/api/cpp/plan',expanded)).status,503);assert.equal(s.calls(),0);
         }finally{await s.close();}
     });

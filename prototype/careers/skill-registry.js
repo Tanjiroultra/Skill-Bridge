@@ -45,6 +45,7 @@ const SkillRegistry=(()=>{
         staging:'version-control.git','commit-snapshot':'version-control.git','inspect-status':'version-control.git','local-commit':'version-control.git',branches:'version-control.collaboration','merge-conflicts':'version-control.collaboration','remote-fetch':'version-control.collaboration','pull-request':'version-control.collaboration','published-recovery':'version-control.recovery','ci-workflow':'infrastructure.ci','safe-local-recovery':'version-control.recovery','review-safety':'version-control.collaboration'
     };
     const resources={
+        'programming.cpp':{topicId:'cpp.references',lessonId:'cpp_basics',partial:true},
         'programming.cpp.references':{topicId:'cpp.references',lessonId:'cpp_basics'},
         'dsa.binary-search':{topicId:'dsa.search',lessonId:'dsa'},
         'dsa.structures':{topicId:'dsa.structures',lessonId:'dsa',partial:true},

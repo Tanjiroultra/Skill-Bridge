@@ -18,6 +18,13 @@ const CareerJourney=(()=>{
             const receivedHelp=before.some(x=>['tutor_response','tutor_chat_response','hint','reveal'].includes(x.kind));
             if(r.summary.status==='solved_independently'&&!receivedHelp)e.independentChallenges++;else e.assistedChallenges++;
         }
+        // "C++ programming" has no assessment tags of its own: combine the evidence already counted for its
+        // C++ sub-skills so the umbrella row reflects the diagnostic instead of reading "not yet assessed".
+        const cpp=map.get('programming.cpp');
+        if(cpp){cpp.derivedFrom=[];for(const e of map.values())if(e.id.startsWith('programming.cpp.')){
+            cpp.attempted+=e.attempted;cpp.correct+=e.correct;cpp.higherCorrect+=e.higherCorrect;cpp.incorrect.push(...e.incorrect);
+            cpp.independentChallenges+=e.independentChallenges;cpp.assistedChallenges+=e.assistedChallenges;
+            if(e.attempted||e.independentChallenges||e.assistedChallenges)cpp.derivedFrom.push(e.id);}}
         for(const e of map.values())e.state=e.incorrect.length?(e.correct?'partial':'gap'):e.higherCorrect>=2||e.independentChallenges>=2?'strength':e.attempted||e.independentChallenges||e.assistedChallenges?'partial':'unassessed';
         return map;
     }
@@ -44,6 +51,28 @@ const CareerJourney=(()=>{
     }
     function plan(profile,rows){let week=1;return rows.filter(r=>r.evidence.state!=='strength'&&!r.deprioritized).map(r=>{const weeks=Math.max(1,Math.ceil(r.estimateHours/profile.hours)),startWeek=week;week+=weeks;return {...r,startWeek,endWeek:week-1,planningYear:profile.mode==='university'?Math.min(4,profile.year+Math.floor((startWeek-1)/40)):null,
             outsideTarget:startWeek>profile.months*4.35,activityType:r.resource?'Available introductory lesson'+(r.resource.partial?' (partial coverage)':''):'Suggested independent study/project; no SkillBridge lesson yet'};});}
+    // Matched pre/post comparison on the fixed v2 diagnostic. Item n of the
+    // baseline form is paired with item n of the follow-up form, so only
+    // compatible pairs (same versions, linked baseline, later follow-up) count.
+    function pairKey(id){return String(id).replace(/^(?:baseline|followup)-/,'');}
+    function fixedComparisons(fixed=[]){
+        const out=[];
+        for(const f of fixed){
+            if(!f||f.form!=='followup')continue;
+            const b=fixed.find(x=>x&&x.form==='baseline'&&x.id===f.baselineId);
+            if(!b||b.assessmentVersion!==f.assessmentVersion||b.questionBankVersion!==f.questionBankVersion||!(Date.parse(f.completedAt)>=Date.parse(b.completedAt))||!Array.isArray(b.results)||!Array.isArray(f.results))continue;
+            const after=new Map(f.results.map(r=>[pairKey(r.questionId),r]));
+            let missed=0,closed=0,correct=0,regressed=0;const byCompetency={};
+            for(const r of b.results){const a=after.get(pairKey(r.questionId));if(!a)continue;
+                const c=byCompetency[r.competencyId]||(byCompetency[r.competencyId]={before:0,after:0,items:0});c.items++;if(r.isCorrect)c.before++;if(a.isCorrect)c.after++;
+                if(r.isCorrect){correct++;if(!a.isCorrect)regressed++;}else{missed++;if(a.isCorrect)closed++;}}
+            const total=b.totalQuestions||16,change=f.score-b.score;
+            out.push({baselineId:b.id,followupId:f.id,baselineDate:b.completedAt,followupDate:f.completedAt,baselineScore:b.score,followupScore:f.score,total,change,
+                normalizedGain:b.score<total?Math.round(change/(total-b.score)*100)/100:null,
+                gapsAtBaseline:missed,gapsClosed:closed,correctAtBaseline:correct,regressed,byCompetency});
+        }
+        return out.sort((x,y)=>Date.parse(x.followupDate)-Date.parse(y.followupDate));
+    }
     function impact({adaptive=[],fixed=[],lessons={},evidence=null}={}){
         const challenges=Object.values(evidence?.lessons||{}).flatMap(l=>Object.values(l.challenges||{}));
         const counts={independent:0,assisted:0,ai:0,revealed:0,unfinished:0,requests:0,responses:0,guided:0};
@@ -56,15 +85,15 @@ const CareerJourney=(()=>{
         }
         for(const lesson of Object.values(evidence?.lessons||{}))for(const usage of Object.values(lesson.tutorUsage||{})){counts.requests+=usage.requests;counts.responses+=usage.responses;}
         return {adaptiveAttempts:adaptive.length,adaptiveResults:adaptive.map(a=>({id:a.id,score:a.score,total:16,date:a.completedAt,bankVersion:a.questionBankVersion})),
-            fixedAttempts:fixed.length,completedLessons:Object.values(lessons).filter(l=>l.studiedAt&&l.check?.passed).length,counts,
-            limitation:'Adaptive raw scores are separate observations, not validated improvement. No employment or user-population claims.'};
+            fixedAttempts:fixed.length,fixedComparisons:fixedComparisons(fixed),completedLessons:Object.values(lessons).filter(l=>l.studiedAt&&l.check?.passed).length,counts,
+            limitation:'Adaptive raw scores are separate observations, not validated improvement. Fixed baseline/follow-up changes compare matched items for one learner; form equivalence is not yet calibrated and practice effects are possible. No employment or user-population claims.'};
     }
     function exportData({adaptive=[],fixed=[],lessons={},evidence=null}={}){
         return {version:1,exportedAt:new Date().toISOString(),privacy:'Local export; no upload. IDs, timestamps and outcomes may still be identifying. Review/redact before sharing. No raw conversations, code, answers or credentials included.',
             adaptive:adaptive.map(a=>({id:a.id,bankVersion:a.questionBankVersion,completedAt:a.completedAt,results:a.results.map(r=>({questionId:r.questionId,competencyId:r.competencyId,skillTags:r.skillTags,difficulty:r.difficulty,isCorrect:r.isCorrect}))})),
-            fixed:fixed.map(a=>({id:a.id,baselineId:a.baselineId,form:a.form,score:a.score,totalQuestions:a.totalQuestions,completedAt:a.completedAt})),
+            fixed:fixed.map(a=>({id:a.id,baselineId:a.baselineId,form:a.form,score:a.score,totalQuestions:a.totalQuestions,completedAt:a.completedAt,confidence:a.ratings?{...a.ratings}:null,results:(a.results||[]).map(r=>({pair:pairKey(r.questionId),competencyId:r.competencyId,topicId:r.topicId,isCorrect:r.isCorrect}))})),
             metrics:impact({adaptive,fixed,lessons,evidence})};
     }
-    return {key,interests,empty,valid,read,save,search,discover,skillEvidence,gaps,plan,impact,exportData};
+    return {key,interests,empty,valid,read,save,search,discover,skillEvidence,gaps,plan,impact,fixedComparisons,exportData};
 })();
 if(typeof module!=='undefined')module.exports=CareerJourney;

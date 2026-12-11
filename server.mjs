@@ -20,6 +20,7 @@ if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('PORT m
 const aiLimits = createAiLimits();
 const runAiConnectivityProbe = createAiConnectivityProbe();
 const DEFAULT_MODEL = 'gpt-6-luna';
+const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b';
 const BODY_LIMIT = 16384;
 
 const SKILLS = [
@@ -232,8 +233,22 @@ async function createAiPlan(ratings, beforeRequest) {
   return plan;
 }
 
+const PUBLIC_DATA_FILES = new Set([
+  'industry-evidence.v1.json',
+  'sample_orders.csv',
+  'sample_orders_followup.csv',
+  'sample_orders_practice.csv'
+]);
+
 async function serveStatic(pathname, response) {
   const useDataDirectory = pathname.startsWith('/data/');
+  // Only files the pages actually load are public. Planning docs, rubrics and
+  // answer keys in data/ stay private.
+  if (useDataDirectory && !PUBLIC_DATA_FILES.has(pathname.slice('/data/'.length))) {
+    response.writeHead(404);
+    response.end('Not found');
+    return;
+  }
   const rootDirectory = useDataDirectory ? DATA_DIR : STATIC_DIR;
   const requestedPath = useDataDirectory
     ? pathname.slice('/data/'.length)
@@ -274,8 +289,14 @@ const server = createServer(async (request, response) => {
 
   if (request.method === 'GET' && pathname === '/api/status') {
     sendJson(response, 200, {
+      // Legacy Data Analyst (OpenAI) fields are kept unchanged for compatibility.
       enabled: Boolean(process.env.OPENAI_API_KEY?.trim()),
-      model: process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL
+      model: process.env.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
+      // Active C++ / career AI provider. Reports configuration only; it makes no Groq request.
+      groq: {
+        configured: Boolean(process.env.GROQ_API_KEY?.trim()),
+        model: process.env.GROQ_MODEL?.trim() || GROQ_DEFAULT_MODEL
+      }
     });
     return;
   }
@@ -384,5 +405,6 @@ const server = createServer(async (request, response) => {
 server.listen(PORT, HOST, () => {
   void runAiConnectivityProbe();
   console.log(`SkillBridge is running at http://${HOST}:${server.address().port}`);
-  console.log(`AI plan generation: ${process.env.OPENAI_API_KEY?.trim() ? 'enabled' : 'disabled (no API key configured)'}`);
+  console.log(`C++ and career AI (Groq): ${process.env.GROQ_API_KEY?.trim() ? 'configured' : 'not configured (set GROQ_API_KEY)'}`);
+  console.log(`Legacy Data Analyst AI (OpenAI): ${process.env.OPENAI_API_KEY?.trim() ? 'enabled' : 'disabled (no API key configured)'}`);
 });

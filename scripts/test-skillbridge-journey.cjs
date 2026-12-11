@@ -56,6 +56,18 @@ test('beginner/advanced/mixed gap evidence stays explicit, unassessed Java/APIs 
     const old=Journey.gaps(p,fixed);assert.equal(old.find(r=>r.id==='programming.cpp.references').evidence.attempted,2);assert.equal(old.find(r=>r.id==='programming.cpp.references').evidence.state,'partial');
     const learned=Journey.gaps(p,null,null,{}, {cpp_basics:{studiedAt:'2026-11-25',check:{passed:true}}});assert.equal(learned.find(r=>r.id==='programming.cpp.references').evidence.state,'partial');
 });
+test('C++ programming combines its sub-skill evidence after a diagnostic and links the existing partial lesson',()=>{
+    const p={...Journey.empty(),goal:'software-engineer'},record=attempt(3);
+    const evidence=Journey.skillEvidence(record),cpp=evidence.get('programming.cpp'),parts=[...evidence.values()].filter(e=>e.id.startsWith('programming.cpp.'));
+    const sum=key=>parts.reduce((n,e)=>n+e[key],0);
+    assert.ok(cpp.attempted>0);assert.equal(cpp.attempted,sum('attempted'));assert.equal(cpp.correct,sum('correct'));assert.equal(cpp.incorrect.length,parts.reduce((n,e)=>n+e.incorrect.length,0));
+    assert.notEqual(cpp.state,'unassessed');assert.deepEqual(cpp.derivedFrom,parts.filter(e=>e.attempted).map(e=>e.id));
+    const wrong=Journey.skillEvidence(attempt(0,()=>false)).get('programming.cpp');assert.equal(wrong.correct,0);if(wrong.attempted)assert.equal(wrong.state,'gap');
+    const none=Journey.skillEvidence(null).get('programming.cpp');assert.equal(none.attempted,0);assert.equal(none.state,'unassessed');assert.deepEqual(none.derivedFrom,[]);
+    assert.equal(evidence.get('programming.java').state,'unassessed');
+    const row=Journey.gaps(p,record).find(r=>r.id==='programming.cpp');assert.equal(row.resource.lessonId,'cpp_basics');assert.equal(row.resource.partial,true);
+    const planned=Journey.plan(p,Journey.gaps(p,null)).find(r=>r.id==='programming.cpp');assert.match(planned.activityType,/Available introductory lesson \(partial coverage\)/);
+});
 test('plans use prerequisites, actual availability, weekly time and year as scheduling only, preserving completion and source-role mismatch rules',()=>{
     const p={...Journey.empty(),goal:'software-engineer'},data=Journey.gaps(p,attempt(0,()=>false));
     const fast=Journey.plan({...p,hours:20},data),slow=Journey.plan({...p,hours:2},data);assert.ok(slow.at(-1).endWeek>fast.at(-1).endWeek);
@@ -63,6 +75,22 @@ test('plans use prerequisites, actual availability, weekly time and year as sche
     const positions=new Map(slow.map((r,i)=>[r.id,i]));for(const r of slow)for(const id of r.prerequisites)if(positions.has(id))assert.ok(positions.get(id)<positions.get(r.id));
     const unrelated={role:'backend',skills:[{id:'version-control.git',sources:[{id:'not-relevant'}]}]};assert.equal(Journey.gaps(p,null,unrelated).find(r=>r.id==='version-control.git').sources.length,0);
     assert.ok(Journey.plan({...p,mode:'university',year:4},data).every(r=>r.planningYear===4));
+});
+test('matched fixed baseline/follow-up gives paired change, gap closure and regressions; incompatible pairs are ignored',()=>{
+    const r=Object.fromEntries(Fixed.curriculum.competencies.map(c=>[c.id,1]));
+    const answers=(form,correctIdx)=>Object.fromEntries(Fixed.bank[form].map((q,i)=>[q.id,correctIdx(i)?q.correctIndex:(q.correctIndex+1)%q.options.length]));
+    const base={...Fixed.score('baseline',answers('baseline',i=>i<6),r),id:'b1'};
+    const follow={...Fixed.score('followup',answers('followup',i=>i>=1&&i<10),r,'b1'),id:'f1'};
+    follow.completedAt=new Date(Date.parse(base.completedAt)+1000).toISOString();
+    assert.equal(base.score,6);assert.equal(follow.score,9);
+    const [c]=Journey.fixedComparisons([base,follow]);
+    assert.equal(c.change,3);assert.equal(c.gapsAtBaseline,10);assert.equal(c.gapsClosed,4);assert.equal(c.correctAtBaseline,6);assert.equal(c.regressed,1);assert.equal(c.normalizedGain,0.3);
+    assert.equal(Object.values(c.byCompetency).reduce((n,v)=>n+v.items,0),16);
+    assert.deepEqual(Journey.fixedComparisons([base,{...follow,baselineId:'other'}]),[]);
+    assert.deepEqual(Journey.fixedComparisons([base,{...follow,questionBankVersion:'x'}]),[]);
+    assert.deepEqual(Journey.fixedComparisons([base,{...follow,completedAt:'2000-01-01T00:00:00.000Z'}]),[]);
+    assert.equal(Journey.impact({fixed:[base,follow]}).fixedComparisons.length,1);
+    const raw=JSON.stringify(Journey.exportData({fixed:[base,follow]}));assert.ok(!raw.includes('answerIndex'));assert.ok(raw.includes('"pair":"v2-1"'));
 });
 test('impact separates independent, guided, AI, reveals, late assistance, real empty states and privacy-preserving exports',()=>{
     assert.equal(Journey.impact().adaptiveAttempts,0);assert.equal(Journey.impact().counts.independent,0);
