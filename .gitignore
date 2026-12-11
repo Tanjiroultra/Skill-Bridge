@@ -4,3 +4,5 @@
 node_modules/
 npm-debug.log*
 redteam-results-*.json
+# Local recordings such as the "Road to Congress Day" session video: never commit
+*.mp4

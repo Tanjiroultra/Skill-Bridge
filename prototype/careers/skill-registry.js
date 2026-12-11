@@ -52,7 +52,14 @@ const SkillRegistry=(()=>{
         'testing.bounds':{topicId:'debug.bounds',lessonId:'debugging',partial:true},
         'testing.unit-testing':{topicId:'debug.tests',lessonId:'debugging',partial:true},
         'version-control.git':{topicId:'git.snapshots',lessonId:'git'},
-        'version-control.collaboration':{topicId:'git.branches',lessonId:'git',partial:true}
+        'version-control.collaboration':{topicId:'git.branches',lessonId:'git',partial:true},
+        'programming.cpp.flow':{topicId:'cpp.flow',lessonId:'cpp_flow'},
+        'programming.java':{topicId:'java.objects',lessonId:'java_objects',partial:true},
+        'dsa.graphs':{topicId:'dsa.graphs',lessonId:'dsa_graphs'},
+        'testing.regression':{topicId:'testing.general',lessonId:'testing_general'},
+        'database.sql':{topicId:'data.sql',lessonId:'sql_basics'},
+        'networking.http':{topicId:'network.http',lessonId:'http_basics'},
+        'systems.linux':{topicId:'linux.shell',lessonId:'linux_shell',partial:true}
     };
     const normalize=s=>typeof s==='string'?aliases.get(s.trim().toLowerCase())||null:null;
     return {version:1,skills,tagMap,resources,normalize};

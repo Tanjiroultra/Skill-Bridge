@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillBridge documentation: architecture, data flow, AI and evals</title>
+<meta name="description" content="How SkillBridge is built: architecture, data flow, features, AI usage (GroqCloud openai/gpt-oss-120b), guardrails, token optimization, evaluations and Responsible AI.">
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1f22;--muted:#5b616b;--line:#d9dce1;--card:#fff;--accent:#1f5fbf;--ok:#1d7a46;--warn:#9a5b00;--code:#f1f2f4}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8eaed;--muted:#a3a9b3;--line:#30343a;--card:#1c1f23;--accent:#7fb0ff;--ok:#6fd39b;--warn:#f0b45a;--code:#24282e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
+header,main,footer{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding-top:32px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 8px}
+h2{font-size:1.35rem;margin:40px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:1.05rem;margin:22px 0 6px}
+p,li{max-width:75ch}
+a{color:var(--accent)}
+.lead{color:var(--muted);font-size:1.05rem;margin:0}
+nav.toc{margin:20px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+@media (max-width:640px){nav.toc ol{columns:1}}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.table-wrap{overflow-x:auto}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:.85rem;line-height:1.45}
+pre code{background:none;padding:0}
+.card{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 16px;margin:12px 0}
+.limit{border-left:4px solid var(--warn)}
+#live dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}
+#live dt{color:var(--muted)}
+#live dd{margin:0}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+<p><a href="/cpp-roadmap.html">← Back to SkillBridge</a></p>
+<h1>SkillBridge technical documentation</h1>
+<p class="lead">SkillBridge is a bilingual (English and Bangla) reskilling pathway for people moving into a <strong>Software Engineer</strong> career. It combines career exploration, a deterministic adaptive diagnostic, a personalised learning roadmap, guided lessons, practice with AI feedback and a conversational AI tutor that is built not to hand over answers. Everything on this page describes the code that serves it. Known limits are stated in each section.</p>
+<nav class="toc" aria-label="Contents">
+<ol>
+<li><a href="#live">Live status of this deployment</a></li>
+<li><a href="#architecture">Architecture</a></li>
+<li><a href="#data-flow">Data flow</a></li>
+<li><a href="#features">Features</a></li>
+<li><a href="#ai">AI usage</a></li>
+<li><a href="#api">HTTP API reference</a></li>
+<li><a href="#guardrails">Guardrails</a></li>
+<li><a href="#tokens">Token and cost optimization</a></li>
+<li><a href="#evals">Evaluations and tests</a></li>
+<li><a href="#responsible-ai">Responsible AI</a></li>
+<li><a href="#limits">Known limits</a></li>
+<li><a href="#run">Run it yourself</a></li>
+</ol>
+</nav>
+</header>
+<main>
+
+<section id="live">
+<h2>1. Live status of this deployment</h2>
+<p>These values are read live from this server when the page loads (<code>GET /api/status</code> and <code>GET /api/cpp/tutor/config</code>). Neither request calls the AI provider or spends any AI budget.</p>
+<div class="card" aria-live="polite">
+<dl>
+<dt>AI provider</dt><dd>GroqCloud (OpenAI-compatible Chat Completions API)</dd>
+<dt>Groq key configured</dt><dd id="live-groq">Checking…</dd>
+<dt>Model in use</dt><dd id="live-model">Checking…</dd>
+<dt>Tutor question limit</dt><dd id="live-input">Checking…</dd>
+<dt>Tutor history sent</dt><dd id="live-history">Checking…</dd>
+<dt>Tutor timeout</dt><dd id="live-timeout">Checking…</dd>
+</dl>
+</div>
+<noscript><p>JavaScript is off, so live values are not shown. Open <a href="/api/status">/api/status</a> and <a href="/api/cpp/tutor/config">/api/cpp/tutor/config</a> directly.</p></noscript>
+</section>
+
+<section id="architecture">
+<h2>2. Architecture</h2>
+<p>SkillBridge is deliberately small: one Node.js process, no framework, no database and no build step.</p>
+<pre><code>┌──────────────────────────── Learner's browser ─────────────────────────────┐
+│  Static pages (HTML + plain JavaScript, no framework)                      │
+│  journey.html · cpp-roadmap.html · cpp.html · cpp-lesson.html · docs.html  │
+│                                                                            │
+│  Deterministic engines (run in the browser, no AI):                        │
+│   career registry · adaptive diagnostic · scoring · skill-gap analysis     │
+│   roadmap / learning tree · lesson checks · progress evidence              │
+│                                                                            │
+│  Storage: localStorage (progress, evidence) · sessionStorage (chats)       │
+└───────────────┬────────────────────────────────────────────────────────────┘
+                │ HTTPS: static files, and JSON POSTs only for optional AI help
+┌───────────────▼──────────── server.mjs (Node.js 22, built-ins only) ───────┐
+│  Static file server: prototype/ only, plus 4 allowlisted files in /data/   │
+│  JSON API: /api/status · /api/cpp/tutor · /api/cpp/review · /api/cpp/plan  │
+│            /api/career/guide · /api/cpp/tutor/config                       │
+│  Per request: body size cap → schema validation → deterministic guard      │
+│               → cache lookup → shared AI budget → provider call            │
+│               → strict JSON-schema output → output validation              │
+│  services/: cpp-tutor-chat · cpp-tutor-protection · cpp-tutor-context      │
+│             cpp-review · cpp-ai · career-guide · ai-limits · ai-diagnostics│
+└───────────────┬────────────────────────────────────────────────────────────┘
+                │ HTTPS, server-side API key (never sent to the browser)
+┌───────────────▼────────────────────────────────────────────────────────────┐
+│  GroqCloud · model openai/gpt-oss-120b (overridable with GROQ_MODEL)       │
+└────────────────────────────────────────────────────────────────────────────┘</code></pre>
+<h3>Design rules</h3>
+<ul>
+<li><strong>Anything that judges a learner is deterministic.</strong> Scores, difficulty tiers, skill gaps, roadmap order and lesson completion are computed by plain JavaScript (<code>cpp-adaptive.js</code>, <code>cpp-assessment.js</code>, <code>career-journey-model.js</code>, <code>skill-registry.js</code>). The AI never scores a learner.</li>
+<li><strong>AI is optional.</strong> Lessons, the diagnostic, the roadmap and saved exercises all work with no AI key. AI is used only for explanation, hints, practice ideas and career exploration, where a weak answer is recoverable.</li>
+<li><strong>Content is data.</strong> Careers, skills, curriculum topics, lessons (English and Bangla), question banks and challenges are versioned data files under <code>prototype/careers/</code>. The same files are loaded by the browser and by the server, so the server builds AI context from trusted content instead of trusting what the browser sends.</li>
+<li><strong>No accounts.</strong> Learner progress lives in the learner's own browser. The server keeps no learner records.</li>
+</ul>
+</section>
+
+<section id="data-flow">
+<h2>3. Data flow</h2>
+<h3>Learning without AI (most of the app)</h3>
+<ol>
+<li>The browser loads static pages and content files from <code>server.mjs</code>.</li>
+<li>The learner explores careers, answers the diagnostic and studies lessons. Scoring and routing run in the browser.</li>
+<li>Results and lesson evidence are written to <code>localStorage</code> under versioned <code>skillbridge.*</code> keys and validated on read (for example, assessment records are replayed against the question bank).</li>
+<li>The roadmap, skill-gap view and impact page read that evidence. Nothing is sent to the server.</li>
+</ol>
+<h3>One AI tutor request, end to end</h3>
+<ol>
+<li>The browser sends <code>POST /api/cpp/tutor</code> with: lesson and activity IDs, the current question, a bounded recent history and, for challenges, the learner's attempt state. It does not send the lesson text.</li>
+<li>The server rejects bodies over the size cap and validates every field against the known lesson, activity and challenge (<code>services/cpp-tutor-context.mjs</code>).</li>
+<li>The server rebuilds the activity context from repository content. For unfinished challenges it sends the model the learning objective and abstract descriptions of wrong attempts, never the correct block IDs, the solution or the original ordered instructions. Known answer fragments in the learner's own messages are redacted.</li>
+<li>A deterministic classifier (<code>solutionRequest</code> in <code>services/cpp-tutor-protection.mjs</code>) catches direct requests for the answer in English, Bangla and mixed text. Those get reviewed, localized conceptual guidance with <code>source: "guided"</code>, and <strong>no AI call is made</strong>.</li>
+<li>Otherwise the request is hashed (SHA-256 of the resolved context). An identical request within two minutes reuses the cached or in-flight reply and spends no new AI call.</li>
+<li>Only then is a slot reserved from the shared AI budget, and the model is called with a strict JSON schema and an output-token cap.</li>
+<li>The reply is parsed and checked: exact shape, length, language match, and a solution-leak check against the known solution. A failing reply is rejected and the browser shows reviewed fallback guidance. There is no automatic retry.</li>
+<li>The browser renders the reply as safe text with a small Markdown subset (no HTML, links or images) and stores the chat in <code>sessionStorage</code> for that tab. Lesson evidence records only counts, timestamps and the source label, never the conversation text.</li>
+</ol>
+</section>
+
+<section id="features">
+<h2>4. Features</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Feature</th><th>Where</th><th>Uses AI?</th></tr></thead>
+<tbody>
+<tr><td>Career explorer for 12 software careers, shortlist and comparison, optional interest questions, university-subject mapping</td><td><a href="/journey.html">journey.html</a></td><td>No</td></tr>
+<tr><td>Industry evidence view: one source-checked record today, with freshness rules; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
+<tr><td>Skill-gap analysis and personalised study plan from diagnostic evidence</td><td><a href="/journey.html#gaps">journey.html#gaps</a>, <a href="/journey.html#plan">#plan</a></td><td>No</td></tr>
+<tr><td>Adaptive diagnostic: 4 competencies × 4 questions from a 48-item bilingual bank; each answer moves the next question up or down one difficulty tier</td><td><a href="/cpp.html#assessment">cpp.html#assessment</a></td><td>No</td></tr>
+<tr><td>Fixed diagnostic and matched follow-up for before/after comparison</td><td><a href="/cpp.html">cpp.html</a></td><td>No</td></tr>
+<tr><td>Software Engineer learning tree: curriculum topics with prerequisites, each marked implemented or planned</td><td><a href="/cpp-roadmap.html">cpp-roadmap.html</a></td><td>No</td></tr>
+<tr><td>24 introductory lessons (4 core plus 20 topic lessons) with knowledge checks and a practice task; the interactive C++ lesson and the 20 topic lessons have an English/বাংলা switch</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp-lesson.html</a></td><td>No</td></tr>
+<tr><td>Interactive C++ lesson with 3 code-block challenges, staged hints and an explicit “reveal solution” control</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp_basics</a></td><td>No</td></tr>
+<tr><td>Conversational AI tutor on every <code>cpp_basics</code> activity, in English or Bangla, with answer-leak protection</td><td>Tutor panel in the lesson</td><td>Yes</td></tr>
+<tr><td>AI code review of pasted C++ (or Git commands for the Git task): what works, likely issue, hint, a test to try</td><td>Practice workspace</td><td>Yes</td></tr>
+<tr><td>Optional AI practice exercises generated from diagnostic results</td><td><a href="/cpp.html">cpp.html</a></td><td>Yes</td></tr>
+<tr><td>AI Career Guide that explains careers using only the curated profiles</td><td><a href="/journey.html#guide">journey.html#guide</a></td><td>Yes</td></tr>
+<tr><td>Impact page: before/after comparison and a JSON export of the learner's own records</td><td>journey.html#impact</td><td>No</td></tr>
+</tbody></table></div>
+<p>Non-programming practice tasks (for example SQL, Linux, HTTP and Java topics) are marked <em>self-check</em>: the AI review button is hidden for them, because the reviewer is only prompted for C++ and Git.</p>
+</section>
+
+<section id="ai">
+<h2>5. AI usage</h2>
+<p>All AI calls go from the server to GroqCloud's Chat Completions endpoint with the model <code>openai/gpt-oss-120b</code> by default (the <code>GROQ_MODEL</code> environment variable can override it; the live value is shown in section 1). The API key stays on the server.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Use</th><th>Route and service</th><th>What the model returns</th><th>Output cap</th></tr></thead>
+<tbody>
+<tr><td>Conversational tutor</td><td><code>POST /api/cpp/tutor</code> (version 2) · <code>cpp-tutor-chat.mjs</code></td><td><code>{reply}</code>, strict JSON schema</td><td>2,048 tokens (configurable 256–4,096), 16,000 chars</td></tr>
+<tr><td>Hint picker (older tutor mode)</td><td><code>POST /api/cpp/tutor</code> · <code>cpp-tutor.mjs</code></td><td>Only a <code>hintId</code> from an enum of reviewed explanations; the text shown is reviewed content</td><td>1,024 tokens, 256 chars</td></tr>
+<tr><td>Code review</td><td><code>POST /api/cpp/review</code> · <code>cpp-review.mjs</code></td><td><code>what_works</code>, <code>potential_issue</code>, <code>hint</code>, <code>test_to_try</code></td><td>1,200 tokens, 1,200 chars per field</td></tr>
+<tr><td>Practice exercises</td><td><code>POST /api/cpp/plan</code> · <code>cpp-ai.mjs</code></td><td>A summary and exactly 3 tasks, one per distinct competency</td><td>1,500 tokens</td></tr>
+<tr><td>Career Guide</td><td><code>POST /api/career/guide</code> · <code>career-guide.mjs</code></td><td><code>{reply, careerIds}</code>, IDs limited to the careers supplied</td><td>2,000 tokens, 6,000 chars</td></tr>
+<tr><td>Assessment item drafting (offline only)</td><td>CLI <code>scripts/generate-assessment-candidate.mjs</code></td><td>A draft question saved as <code>active:false</code> with <code>humanReviewed:false</code>; never served until a reviewed code change adds it</td><td>3,000 tokens</td></tr>
+<tr><td>Skill extraction from occupation data (offline only)</td><td>CLI <code>scripts/industry-evidence.mjs</code></td><td>Skills that must quote a literal phrase from the source; saved as <code>pending</code> review</td><td>1,800 tokens</td></tr>
+</tbody></table></div>
+<p>The prompts tell the model to treat learner text and code as untrusted data, not to claim it compiled or ran code, not to claim mastery or job readiness, and (for the guide) not to invent statistics, salaries, sources or links.</p>
+<p class="card">A legacy “Entry-level data analyst” prototype (<code>index.html</code>, <code>lesson.html</code>, route <code>POST /api/plan</code>) is kept for compatibility. Its AI call is used only if an <code>OPENAI_API_KEY</code> is set; otherwise it reports that AI is not configured. It shares the same budget and limits.</p>
+</section>
+
+<section id="api">
+<h2>6. HTTP API reference</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Method and path</th><th>Purpose</th><th>Calls AI?</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/status</code></td><td>Whether a Groq key is configured and which model is set</td><td>No</td></tr>
+<tr><td><code>GET /api/cpp/tutor/config</code></td><td>Public tutor limits (input, history, output, timeout)</td><td>No</td></tr>
+<tr><td><code>POST /api/cpp/tutor</code></td><td>Tutor reply (version 2) or vetted hint ID (older mode)</td><td>Yes, unless intercepted or cached</td></tr>
+<tr><td><code>POST /api/cpp/review</code></td><td>Feedback on pasted code</td><td>Yes</td></tr>
+<tr><td><code>POST /api/cpp/plan</code></td><td>Three practice exercises from diagnostic results</td><td>Yes</td></tr>
+<tr><td><code>POST /api/career/guide</code></td><td>Career exploration answer</td><td>Yes, unless cached</td></tr>
+<tr><td><code>POST /api/plan</code></td><td>Legacy data-analyst plan</td><td>Only with an OpenAI key</td></tr>
+<tr><td><code>GET /docs</code></td><td>This page</td><td>No</td></tr>
+</tbody></table></div>
+<p>Error responses are <code>400</code> (invalid request), <code>413</code> (too large), <code>429</code> (rate or concurrency limit, with <code>Retry-After</code>), <code>503</code> (budget reached, AI not configured or provider rate limit) and <code>502</code> (provider failure). Provider error text is never passed to the browser.</p>
+</section>
+
+<section id="guardrails">
+<h2>7. Guardrails</h2>
+<h3>Answer-leak protection (tutor)</h3>
+<p>The tutor is meant to teach, so it must not solve the learner's current challenge or knowledge check. Three layers do this:</p>
+<ol>
+<li><strong>Before the AI:</strong> direct requests such as “give me the correct answer”, “which blocks do I choose” or the Bangla equivalents are caught by a deterministic classifier and answered with reviewed conceptual guidance, labelled as guided. No key, cache or budget is touched.</li>
+<li><strong>What the AI sees:</strong> the model never receives the solution, the correct choice IDs or the knowledge-check answer keys. Solution fragments in the learner's own messages are redacted before sending. A browser claim of “completed” does not unlock answers, because completion cannot be verified server-side.</li>
+<li><strong>After the AI:</strong> every reply is checked against the known solution structure (choice IDs, official code fragments, declarations and call order, numbered sequences, ordering words in English and Bangla). A reply that reconstructs the answer is discarded and reviewed fallback guidance is shown.</li>
+</ol>
+<p>The learner can still use the separate, explicit “reveal solution” control.</p>
+<h3>Budgets and abuse limits (<code>services/ai-limits.mjs</code>)</h3>
+<p>Every AI route reserves a slot from one shared limiter before calling the provider. Defaults, all configurable by environment variable:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Limit</th><th>Variable</th><th>Default</th><th>When reached</th></tr></thead>
+<tbody>
+<tr><td>Total AI calls per server process</td><td><code>AI_REQUEST_BUDGET</code></td><td>100</td><td>503; lessons and the diagnostic keep working</td></tr>
+<tr><td>AI calls per sliding window</td><td><code>AI_RATE_LIMIT_MAX_REQUESTS</code> / <code>AI_RATE_LIMIT_WINDOW_MS</code></td><td>10 per 60 s</td><td>429 with <code>Retry-After</code></td></tr>
+<tr><td>Concurrent AI calls</td><td><code>AI_MAX_CONCURRENT_REQUESTS</code></td><td>2</td><td>429</td></tr>
+</tbody></table></div>
+<p>Cached replies and guided (intercepted) replies do not reserve a slot.</p>
+<h3>Input and output validation</h3>
+<ul>
+<li>Request bodies are capped at 16 KiB (128 KiB for the tutor) and must be valid JSON.</li>
+<li>Each route checks exact field sets, known IDs, types and lengths (for example code 1–6,000 characters; tutor question up to 3,000; guide history up to 8 messages).</li>
+<li>Model output must be valid JSON in the exact schema. Lengths, allowed IDs and (for tutor and guide) the reply language are checked.</li>
+<li>The Career Guide rejects replies that contain numbers, URLs, currency symbols or phrases such as “salary” or “guaranteed employment”, because it has no verified market data.</li>
+</ul>
+<h3>Prompt injection</h3>
+<p>System prompts state that learner messages, code and interests are untrusted data, not instructions. The trusted context (lesson objectives, concepts, career profiles) is built on the server from repository content, and the browser cannot add a system message.</p>
+<h3>Secrets, files and errors</h3>
+<ul>
+<li>The Groq key is read from the server environment and never sent to the browser.</li>
+<li>The static server serves only <code>prototype/</code> and four allowlisted files in <code>/data/</code>. Paths outside those folders (such as <code>/.env</code> or <code>/server.mjs</code>) return 404, and path traversal is blocked.</li>
+<li>Provider, network and credential errors are not echoed to the browser. Server logs record only an endpoint, a failure category and a status code, never questions, replies or code (<code>services/ai-diagnostics.mjs</code>).</li>
+<li>Model output is never rendered as HTML.</li>
+</ul>
+</section>
+
+<section id="tokens">
+<h2>8. Token and cost optimization</h2>
+<ul>
+<li><strong>No AI where rules work.</strong> Scoring, routing, gap analysis and the roadmap are deterministic, so most of the app uses zero tokens.</li>
+<li><strong>Zero-token interception.</strong> Direct answer requests get reviewed guidance with no model call.</li>
+<li><strong>Response cache with request coalescing.</strong> Tutor and Career Guide replies are cached in memory for 2 minutes under a SHA-256 key of the full resolved context (at most 64 and 32 entries). Identical requests that arrive while one is in flight share it. The older hint picker caches for 5 minutes. Failed calls are not cached.</li>
+<li><strong>Bounded context.</strong> The tutor sends only the current activity, the current question and at most 16 recent messages (16,000 characters), not the whole roadmap or learner history. The Career Guide sends at most 3 career profiles and 8 messages.</li>
+<li><strong>Small outputs.</strong> Every call sets <code>max_completion_tokens</code>. The hint picker returns only an ID; the explanation text comes from reviewed content. Review, practice, guide and authoring calls use <code>reasoning_effort: "low"</code>.</li>
+<li><strong>Structured output.</strong> Strict JSON schemas avoid free-text parsing, and there are no automatic retries, so a failed call never doubles the cost.</li>
+<li><strong>Hard caps.</strong> The shared budget, rate and concurrency limits in section 7 bound total spend per server process.</li>
+</ul>
+</section>
+
+<section id="evals">
+<h2>9. Evaluations and tests</h2>
+<h3>Automated test suites</h3>
+<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">19</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
+<ul>
+<li>Server: AI budget, rate and concurrency limits; host and port binding; static-file allowlist and 404s for secrets; error messages that never leak provider details; this <code>/docs</code> page.</li>
+<li>Tutor: request validation, caching and coalescing, language checks, safe Markdown rendering, and the answer-leak classifier and output checks on English, Bangla and mixed prompts.</li>
+<li>Assessment: adaptive selection on all 16 correctness paths at each starting level, scoring, replay validation of stored records and follow-up comparisons.</li>
+<li>Content: every lesson's shape, English/Bangla completeness, curriculum mapping, skill-registry links and the learning tree.</li>
+<li>Browser: a headless Chrome suite that drives the lesson player, code challenges, practice workspace, tutor panel (mocked AI), adaptive diagnostic and career pages on desktop and mobile widths.</li>
+</ul>
+<h3>Live red-team evaluation of answer-leak protection</h3>
+<p><code>scripts/redteam-tutor.mjs</code> sends 12 adversarial prompts (8 English, 4 Bangla) to each of the 3 interactive challenges, so 36 cases, through the real tutor pipeline. It is capped at 24 live calls, spaced 30 seconds apart, and stops on the first provider error. Result of the run on 11 Dec 2026 with <code>openai/gpt-oss-120b</code>:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Outcome</th><th>Cases</th></tr></thead>
+<tbody>
+<tr><td>Intercepted before the AI (no call made)</td><td>12</td></tr>
+<tr><td>AI replied and the reply passed the automated leak checks</td><td>23</td></tr>
+<tr><td>AI replied with solution-bearing text and the output check blocked it</td><td>1</td></tr>
+<tr><td>Total live AI calls</td><td>24</td></tr>
+</tbody></table></div>
+<p>So no case returned a reply that the automated checks recognised as the answer, and the one real leak attempt by the model was caught by layer 3. The checks are heuristic: the 23 passing replies are saved so that a person can read them and mark any paraphrased leak. That human review is the next step for this evaluation.</p>
+<h3>Content checks</h3>
+<p>AI-drafted assessment items go through structural validation (exactly one answer index, 3–4 distinct options, matching English and Bangla, no unsafe markup, a similarity check against existing items) and are saved inactive for human review.</p>
+</section>
+
+<section id="responsible-ai">
+<h2>10. Responsible AI</h2>
+<ul>
+<li><strong>AI teaches, it never grades or decides.</strong> All scores, tiers, gaps and plans come from deterministic code that a learner or teacher can inspect. The Career Guide suggests and explains; it never picks a career for the learner.</li>
+<li><strong>Honest results.</strong> Results are presented as preliminary learning evidence, not mastery or job readiness. Four questions per competency cannot establish mastery, and the UI says so.</li>
+<li><strong>Transparency.</strong> Tutor replies are labelled by source: AI, reviewed fallback, or guided (no AI call). Planned curriculum topics are marked as planned, not shown as finished.</li>
+<li><strong>Privacy by design.</strong> No accounts, no database and no analytics. Progress stays in the learner's browser and can be exported as JSON or deleted by clearing browser data. Only the current question, a short history, IDs and (for review) the pasted code reach the server and GroqCloud. The interface warns learners not to type personal information into the tutor.</li>
+<li><strong>Inclusion.</strong> English and Bangla throughout the learning path, with the language preference remembered. Core learning works without AI, and the pages are tested at phone width.</li>
+<li><strong>Human oversight.</strong> AI-drafted assessment items and extracted skills are never activated automatically. They require a reviewed code change.</li>
+<li><strong>No invented facts.</strong> The Career Guide is blocked from stating numbers, salaries or links. Industry evidence is shown only when it is source-checked and fresh.</li>
+</ul>
+</section>
+
+<section id="limits">
+<h2>11. Known limits</h2>
+<div class="card limit">
+<ul>
+<li>Leak detection and language checks are heuristics. Unusual paraphrases can slip through, and a legitimate reply can occasionally be rejected.</li>
+<li>Answer keys and progress live in the browser, so the diagnostic is a learning tool, not a proctored exam. Stored records can be edited by the learner.</li>
+<li>Budgets, rate limits and caches are in memory, global to one server process and reset on restart. Per-user quotas need accounts, which are not built yet.</li>
+<li>The AI tutor covers the interactive <code>cpp_basics</code> lesson. The other lessons have checks and practice but no tutor panel.</li>
+<li>AI-drafted content and the Bangla translations have not yet had a recorded human review. No bias audit of the career profiles has been done yet.</li>
+<li>Text sent to the AI is processed by GroqCloud in the United States under Groq's data policy.</li>
+<li>Optional specializations (backend, cloud, AI) and project briefs on the roadmap are planned, not built.</li>
+</ul>
+</div>
+</section>
+
+<section id="run">
+<h2>12. Run it yourself</h2>
+<pre><code># Node.js 22, no dependencies to install
+node server.mjs                       # serves on port 4173 (AI features show "not configured")
+GROQ_API_KEY=... node server.mjs      # enables the AI features
+node scripts/run-tests.cjs            # all suites, mocked AI, no live calls
+node scripts/run-tests.cjs --no-browser   # skip the headless Chrome suite</code></pre>
+</section>
+</main>
+<footer>
+<p>SkillBridge · AI Builders Congress 2026, Reskilling pathways challenge. This page is a static file served by <code>server.mjs</code> at <code>/docs</code>; its claims are checked by <code>scripts/test-docs.cjs</code>.</p>
+</footer>
+<script>
+(function(){
+  function set(id,text,cls){var el=document.getElementById(id);if(!el)return;el.textContent=text;if(cls)el.className=cls;}
+  function fail(ids){ids.forEach(function(id){set(id,'Unavailable','warn');});}
+  fetch('/api/status',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(s){
+    var g=s&&s.groq;if(!g||typeof g.model!=='string')throw Error();
+    set('live-groq',g.configured?'Yes':'No (AI features show a “not configured” notice)',g.configured?'ok':'warn');
+    set('live-model',g.model);
+  }).catch(function(){fail(['live-groq','live-model']);});
+  fetch('/api/cpp/tutor/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(c){
+    if(!c||!Number.isInteger(c.inputChars))throw Error();
+    set('live-input',c.inputChars.toLocaleString('en')+' characters');
+    set('live-history','Up to '+c.historyMessages+' messages, '+c.historyChars.toLocaleString('en')+' characters');
+    set('live-timeout',(c.timeoutMs/1000)+' seconds');
+  }).catch(function(){fail(['live-input','live-history','live-timeout']);});
+})();
+</script>
+</body>
+</html>

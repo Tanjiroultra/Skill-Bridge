@@ -48,7 +48,8 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1", 
         // Workspace heading
         const heading = document.createElement("h4");
         const isGit = plan.tasks[index].skill_id === "git";
-        translated(heading, "solution", isGit ? "Your Git Commands and Explanation" : "Your C++ Solution");
+        const isSelfCheck = plan.tasks[index].review === "self";
+        translated(heading, "solution", isSelfCheck ? "Your Answer" : isGit ? "Your Git Commands and Explanation" : "Your C++ Solution");
 
         // Code editor
         const editor = document.createElement("textarea");
@@ -60,7 +61,7 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1", 
         editor.style.padding = "12px";
         editor.style.marginTop = "12px";
 
-        editor.placeholder = isGit ? "Write your Git terminal commands and explanation here..." : "Write or paste your C++ solution here...";
+        editor.placeholder = isSelfCheck ? "Write your answer, code or commands here..." : isGit ? "Write your Git terminal commands and explanation here..." : "Write or paste your C++ solution here...";
         const originalPlaceholder = editor.placeholder;
         editorLabels.push(() => { editor.placeholder = getLabels().placeholder || originalPlaceholder; });
         editorLabels[editorLabels.length - 1]();
@@ -246,11 +247,19 @@ reviewButton.addEventListener("click", async () => {
 
 });
 
-// Add the review interface to each exercise
+// Add the review interface to each exercise. Non-C++/non-Git topic exercises
+// (for example SQL or HTTP) are self-checked: the C++ reviewer must not judge them.
+if (isSelfCheck) {
+    const selfCheck = document.createElement("p");
+    selfCheck.className = "muted";
+    translated(selfCheck, "selfCheck", "AI review is available for C++ and Git exercises only. Check your answer against the exercise steps and the lesson's key takeaways.");
+    card.appendChild(selfCheck);
+} else {
 card.appendChild(privacyNotice);
 card.appendChild(reviewButton);
 card.appendChild(reviewStatus);
 card.appendChild(reviewOutput);
+}
 
     });
     // Update only labels/status text. Keep editors, their drafts and request state mounted.

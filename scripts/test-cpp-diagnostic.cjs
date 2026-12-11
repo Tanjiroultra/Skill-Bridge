@@ -39,7 +39,7 @@ test('recommendation evidence, confidence tie-breaking and prerequisite ordering
     assert.match(list.find(t=>t.id==='cpp.references').reason,/confidence is high/);
     assert.equal(list[0].id,'git.snapshots');
     const all=A.recommendations(A.score('baseline',answers('baseline'),ratings));assert.ok(all.every(t=>t.reason.includes('optional revision')));
-    assert.ok(list.some(t=>!t.lessonId && t.availability==='planned'));
+    assert.ok(list.some(t=>t.id==='cpp.flow' && t.lessonId==='cpp_flow' && t.availability==='implemented'));
     for(const t of list)if(t.coverage==='partial')assert.ok(t.coverageNote);
 });
 test('append-only history survives reload, preserves legacy/work keys and rejects mismatched follow-ups',()=>{
@@ -57,7 +57,7 @@ test('append-only history survives reload, preserves legacy/work keys and reject
 test('curriculum references resolve, prerequisites are acyclic and lessons remain existing IDs',()=>{
     const ids=new Set(A.curriculum.topics.map(t=>t.id));assert.equal(ids.size,8);
     const visit=(id,path=[])=>{assert.ok(!path.includes(id));const t=A.curriculum.topics.find(t=>t.id===id);assert.ok(t);t.prerequisites.forEach(p=>visit(p,[...path,id]));};
-    for(const t of A.curriculum.topics){visit(t.id);assert.ok(A.curriculum.subjects.some(s=>s.id===t.subjectId));if(t.lessonId)assert.ok(['cpp_basics','dsa','debugging','git'].includes(t.lessonId));}
+    for(const t of A.curriculum.topics){visit(t.id);assert.ok(A.curriculum.subjects.some(s=>s.id===t.subjectId));if(t.lessonId)assert.ok(['cpp_basics','dsa','debugging','git'].includes(t.lessonId)||Object.values(A.curriculum.topicLessons).includes(t.lessonId));}
 });
 (async()=>{
     const originalFetch=global.fetch, oldKey=process.env.GROQ_API_KEY;

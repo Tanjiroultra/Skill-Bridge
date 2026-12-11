@@ -80,6 +80,15 @@ const CPP_LESSONS = {
 
 const CPP_LEARNING_KEY = "skillbridge.cpp.learning.v1";
 
+// The four core lessons above own the assessment competencies. Topic lessons
+// (careers/cpp-topic-lessons.js) add roadmap content and share the same progress store.
+function cppLessonContent(id) {
+    if (typeof id !== "string") return null;
+    if (Object.hasOwn(CPP_LESSONS, id)) return CPP_LESSONS[id];
+    if (typeof CPP_TOPIC_LESSONS !== "undefined" && Object.hasOwn(CPP_TOPIC_LESSONS, id)) return CPP_TOPIC_LESSONS[id];
+    return null;
+}
+
 function cppRecommendations(ratings, baseline) {
     const ids = Object.keys(CPP_LESSONS);
     if (!ratings || !ids.every(id => [0, 1, 2, 3].includes(ratings[id])) ||
@@ -101,7 +110,7 @@ function cppRecommendations(ratings, baseline) {
 }
 
 function scoreCppLesson(id, answers) {
-    const lesson = CPP_LESSONS[id];
+    const lesson = cppLessonContent(id);
     if (!lesson || !Array.isArray(answers) || answers.length !== lesson.questions.length ||
         !lesson.questions.every((q, i) => Number.isInteger(answers[i]) && answers[i] >= 0 && answers[i] < q.options.length)) {
         throw new Error("Please answer every question before checking your answers.");
@@ -117,7 +126,7 @@ function readCppLearning(storage = localStorage) {
     const data = JSON.parse(raw);
     if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid saved learning progress.");
     for (const [id, record] of Object.entries(data)) {
-        if (!Object.hasOwn(CPP_LESSONS, id) || !record || typeof record !== "object") throw new Error("Invalid saved learning progress.");
+        if (!cppLessonContent(id) || !record || typeof record !== "object") throw new Error("Invalid saved learning progress.");
         for (const key of ["openedAt", "studiedAt"]) {
             if (record[key] !== undefined && !Number.isFinite(Date.parse(record[key]))) throw new Error("Invalid saved learning progress.");
         }
@@ -131,7 +140,7 @@ function readCppLearning(storage = localStorage) {
 }
 
 function updateCppLearning(id, event, answers, storage = localStorage) {
-    if (!Object.hasOwn(CPP_LESSONS, id)) throw new Error("Unknown lesson.");
+    if (!cppLessonContent(id)) throw new Error("Unknown lesson.");
     const data = readCppLearning(storage);
     const record = { ...data[id] };
     const now = new Date().toISOString();

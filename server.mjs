@@ -399,6 +399,12 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  // Public technical documentation (architecture, data flow, AI, guardrails, evals).
+  if (pathname === '/docs' || pathname === '/docs/') {
+    await serveStatic('/docs.html', response);
+    return;
+  }
+
   await serveStatic(pathname, response);
 });
 

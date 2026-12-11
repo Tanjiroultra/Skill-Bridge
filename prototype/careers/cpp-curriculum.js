@@ -159,4 +159,22 @@ CPP_CURRICULUM.topics.forEach(topic=>{
     };
     topic.summary=summaries[topic.id];
 });
+// Introductory topic lessons (careers/cpp-topic-lessons.js) for the common Software Engineer path.
+// Optional specializations stay planned. Diagnostic competencies still map only to the four core lessons.
+CPP_CURRICULUM.topicLessons = {
+    'cpp.variables':'cpp_variables','cpp.flow':'cpp_flow','cpp.functions':'cpp_functions','cpp.pointers':'cpp_pointers','cpp.oop':'cpp_oop',
+    'java.objects':'java_objects','java.collections':'java_collections','linux.shell':'linux_shell','linux.bash':'linux_bash',
+    'dsa.collections':'dsa_collections','dsa.graphs':'dsa_graphs','testing.general':'testing_general',
+    'data.sql':'sql_basics','db.schema':'db_schema','network.http':'http_basics',
+    'engineering.modularity':'engineering_modularity','delivery.releases':'delivery_releases',
+    'career.portfolio':'career_portfolio','career.interviews':'career_interviews','career.contribute':'career_contribute'
+};
+[...CPP_CURRICULUM.topics,...CPP_CURRICULUM.futureTopics].forEach(topic=>{
+    const lessonId=CPP_CURRICULUM.topicLessons[topic.id];
+    if(lessonId)Object.assign(topic,{lessonId,availability:'implemented',coverage:'introductory'});
+});
+// Partially covered core topics point to the topic lesson that teaches the rest.
+CPP_CURRICULUM.relatedTopics = {'dsa.structures':'dsa.collections','debug.tests':'testing.general','git.branches':'career.contribute'};
+['oop','sql','networking','java-oop','linux','db-design','engineering-design','general-testing','release-engineering','portfolio','interviews','open-source']
+    .forEach(id=>{const subject=CPP_CURRICULUM.subjects.find(s=>s.id===id);if(subject)subject.availability='implemented';});
 if (typeof module !== 'undefined') module.exports = CPP_CURRICULUM;

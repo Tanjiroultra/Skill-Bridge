@@ -63,10 +63,10 @@ test('a single advanced success does not establish advanced competency; advanced
 });
 test('recommendations retain topic evidence, prerequisites, planned content and real lesson mappings; never alter completion',()=>{
     const s=complete(ratings(3),()=>false),list=A.recommendations(s);
-    for(const t of list){for(const id of t.prerequisites){const index=list.findIndex(x=>x.id===id);if(index>=0)assert.ok(index<list.indexOf(t));}if(t.lessonId)assert.ok(['cpp_basics','dsa','debugging','git'].includes(t.lessonId));}
+    for(const t of list){for(const id of t.prerequisites){const index=list.findIndex(x=>x.id===id);if(index>=0)assert.ok(index<list.indexOf(t));}if(t.lessonId)assert.ok(['cpp_basics','dsa','debugging','git'].includes(t.lessonId)||Object.values(A.catalog.topicLessons).includes(t.lessonId));}
     assert.ok(list.some(t=>t.priority&&t.reason.includes('reported high confidence')));
     const good=A.recommendations(complete(ratings(3)));assert.ok(good.some(t=>t.status==='deprioritized'));
-    assert.ok(good.some(t=>!t.lessonId));
+    assert.ok(good.every(t=>Boolean(t.lessonId)===(t.availability!=='planned')));assert.ok(good.some(t=>t.id==='cpp.flow'&&t.lessonId==='cpp_flow'));
     const topic=A.catalog.topics.find(t=>t.lessonId);const badges=Tree.topicState(topic,{},good.find(t=>t.id===topic.id));assert.ok(!badges.includes('Lesson completed'));
 });
 test('draft resumes every question and locks/replays original answers, versions, tiers and timestamps',()=>{

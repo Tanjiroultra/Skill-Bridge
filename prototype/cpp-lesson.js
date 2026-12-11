@@ -1,6 +1,6 @@
 (() => {
     const id = new URLSearchParams(window.location.search).get("skill");
-    const lesson = Object.hasOwn(CPP_LESSONS, id) ? CPP_LESSONS[id] : null;
+    const lesson = cppLessonContent(id);
     const root = document.querySelector("#cpp-lesson-content");
     const storageStatus = document.querySelector("#lesson-storage-status");
     function element(tag, text, parent, className) {
@@ -18,11 +18,12 @@
     }
     if (!lesson) {
         element("h1", "Lesson not found", root);
-        element("p", "Choose one of the four subjects from your C++ roadmap.", root);
+        element("p", "Choose an available lesson from your learning roadmap.", root);
         return;
     }
     document.title = lesson.title + " — SkillBridge";
-    const interactive = typeof CppInteractiveLesson !== "undefined" ? CppInteractiveLesson.mount(id, root) : null;
+    const interactive = (typeof CppInteractiveLesson !== "undefined" ? CppInteractiveLesson.mount(id, root) : null) ||
+        (typeof CppTopicLesson !== "undefined" ? CppTopicLesson.mount(id, root) : null);
     if (!interactive) {
         element("p", "INTRODUCTORY LESSON · About 10–15 minutes", root);
         element("h1", lesson.title, root);

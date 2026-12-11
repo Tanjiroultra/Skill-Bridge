@@ -11,7 +11,8 @@
     let lessonTopic;
     if(isLesson) {
         const params=new URLSearchParams(location.search);
-        lessonTopic=CPP_CURRICULUM.topics.find(t=>t.id===params.get('topic') && t.lessonId===params.get('skill')) || CPP_CURRICULUM.topics.find(t=>t.lessonId===params.get('skill') && t.coverage==='introductory');
+        const allTopics=[...CPP_CURRICULUM.topics,...(CPP_CURRICULUM.futureTopics||[])];
+        lessonTopic=allTopics.find(t=>t.id===params.get('topic') && t.lessonId===params.get('skill')) || allTopics.find(t=>t.lessonId===params.get('skill') && t.coverage==='introductory');
         if(lessonTopic) {try{CppTree.saveState(localStorage,{currentTopic:lessonTopic.id});}catch{/* Existing records kept. */}}
         const steps=document.createElement('nav');steps.className='lesson-steps';steps.setAttribute('aria-label','Lesson activities');
         steps.innerHTML='<a href="#lesson">1 · Lesson</a><a href="#check">2 · Knowledge check</a><a href="#practice">3 · Practice</a>';
