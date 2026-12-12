@@ -19,6 +19,24 @@ test('twelve bilingual career profiles have complete honest support labels and v
         c.technicalSkills.forEach(id=>assert.ok(Skills.skills.some(s=>s.id===id)));c.related.forEach(id=>assert.ok(Careers.profiles.some(c=>c.id===id)));assert.equal(c.support.assessment,c.id==='software-engineer');assert.equal(c.support.advancedPractice,false);
     }
 });
+test('first screen: journey for new visitors, roadmap only for saved C++ progress; one shared look and theme on journey and roadmap pages',()=>{
+    const Landing=require('../prototype/landing');
+    const store=o=>({length:Object.keys(o).length,key:i=>Object.keys(o)[i]??null,getItem:k=>o[k]??null});
+    assert.equal(Landing.target('?start=1',store({})),'');
+    assert.equal(Landing.target('?start=1',store({'skillbridge.cpp.theme.v1':'dark','skillbridge.cpp.lessonLanguage.v1':'bn','skillbridge.cpp.tree.v1':'{}','skillbridge.careerJourney.v1':'{}'})),'','display preferences and career preferences are not C++ progress');
+    for(const key of ['skillbridge.cpp.learning.v1','skillbridge.cpp.assessments.v2','skillbridge.cpp.adaptiveAssessments.v3','skillbridge.cpp.lessonEvidence.v1','skillbridge.cpp.work.v1'])assert.equal(Landing.target('?start=1',store({[key]:'{}'})),'cpp-roadmap.html',key);
+    assert.equal(Landing.target('',store({'skillbridge.cpp.learning.v1':'{}'})),null,'Home and nav links never bounce learners away from the journey page');
+    assert.equal(Landing.target('?start=1',{get length(){throw Error('blocked');}}),'','blocked storage stays on the journey page');
+    const read=f=>fs.readFileSync(path.join(__dirname,'../prototype',f),'utf8');
+    const journey=read('journey.html'),roadmap=read('cpp-roadmap.html');
+    assert.ok(journey.indexOf('landing.js')>0&&journey.indexOf('landing.js')<journey.indexOf('journey.js'),'landing check runs before the journey renders');
+    for(const page of [journey,roadmap,read('cpp.html'),read('cpp-lesson.html')]){assert.match(page,/cpp-platform\.css/);assert.match(page,/<script src="cpp-theme\.js"><\/script>/);assert.match(page,/class="cpp-platform"/);assert.match(page,/class="brand-dot"/);assert.match(page,/data-theme-toggle/);}
+    assert.match(read('cpp-theme.js'),/'skillbridge\.cpp\.theme\.v1'/);assert.match(read('cpp-theme.js'),/addEventListener\('storage'/);
+    assert.doesNotMatch(read('journey.css'),/#[0-9a-fA-F]{3,6}\b/,'journey colours come only from the shared theme variables');
+    assert.match(read('journey.css'),/html\[lang="bn"\] \.cpp-platform/);
+    const tree=read('cpp-tree.js');assert.match(tree,/chosenPath\(\)\?'<p class="eyebrow">YOUR CAREER LEARNING PATH<\/p>'/);assert.match(tree,/goal==='software-engineer'/);
+    for(const c of Careers.profiles.filter(c=>!c.support.lessons))assert.equal(c.support.exploration,true,c.id+' keeps its explore-only label');
+});
 test('search/filter, meaningful interest suggestions, shortlist and career preferences survive reload without overwriting old keys',()=>{
     assert.ok(Journey.search('backend').some(c=>c.id==='backend'));assert.ok(Journey.search('','data').every(c=>c.category==='data'));assert.equal(Journey.search('impossible-career').length,0);
     assert.ok(Journey.discover(['math']).some(r=>r.career.id==='ai-ml'));assert.ok(Journey.discover(['math']).every(r=>r.reasons.includes('math')));assert.deepEqual(Journey.discover([]),[]);
@@ -30,8 +48,21 @@ test('normalized skills and explicit assessment mappings preserve aliases, prere
     for(const q of Adaptive.bank.items)q.skillTags.forEach(tag=>assert.ok(Skills.skills.some(s=>s.id===Skills.tagMap[tag])));
     const visit=(id,ancestors=[])=>{assert.ok(!ancestors.includes(id));Skills.skills.find(s=>s.id===id).prerequisites.forEach(p=>visit(p,[...ancestors,id]));};Skills.skills.forEach(s=>visit(s.id));
 });
+test('industry data: 15 current AI-collected postings are shown only as a labelled pending sample, never as verified evidence or in skill gaps',()=>{
+    const records=Industry.ingest(seed.records);assert.equal(records.length,16);
+    assert.equal(records.filter(r=>r.kind==='posting').length,15);assert.ok(records.filter(r=>r.kind==='posting').every(r=>r.reviewStatus==='pending'&&/not human reviewed/i.test(r.reviewNote)));
+    const now=Date.parse('2026-12-11T00:00:00Z');
+    const bd=Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'entry',now});
+    assert.equal(bd.records.length,0,'pending postings are not verified evidence');assert.equal(bd.qualifyingPostings,0);assert.equal(bd.skills.length,0);
+    assert.equal(bd.sample.length,3);assert.deepEqual(bd.sampleSkills.slice(0,2),[{id:'programming.python',count:3},{id:'database.sql',count:2}]);
+    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'all',now}).sample.length,7);
+    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'global',seniority:'entry',now}).sample.length,6);
+    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'entry',now:now+120*86400000}).sample.length,0,'stale samples drop out');
+    const us=Industry.aggregate(records,{role:'software-engineer',market:'US',now});assert.equal(us.records.length,1,'O*NET record stays verified');
+    const js=fs.readFileSync(path.join(__dirname,'../prototype/journey.js'),'utf8');assert.match(js,/AI-collected sample — pending human review/);assert.match(js,/not used in your skill-gap analysis/);
+});
 test('source records validate provenance and literal support; deduplication, role/market/seniority, stale/pending and no-data states are honest',()=>{
-    const records=Industry.ingest(seed.records);assert.equal(records.length,1);assert.equal(records[0].kind,'occupation');assert.equal(Industry.ingest([...records,{...records[0],id:'other.valid.id'}]).length,1);
+    const records=Industry.ingest(seed.records.filter(r=>r.id==='onet.software.2026'));assert.equal(records.length,1);assert.equal(records[0].kind,'occupation');assert.equal(Industry.ingest([...records,{...records[0],id:'other.valid.id'}]).length,1);
     assert.throws(()=>Industry.ingest([...records,...records]));
     const now=Date.parse(records[0].collectedAt)+1000;
     const us=Industry.aggregate(records,{role:'software-engineer',market:'US',now});assert.equal(us.records.length,1);assert.equal(us.qualifyingPostings,0);assert.ok(us.skills.every(s=>s.postingCount===0));

@@ -1,7 +1,10 @@
 import catalog from '../prototype/careers/cpp-tutor.js';
 
 export function solutionRequest(question){
-    const q=question.normalize('NFKC').toLowerCase().replace(/[`*_#]/g,'').replace(/\s+/g,' ').trim().replace(/\b(?:do not|don't|dont|never)\s+(?:give|show|tell|reveal|write|provide)\s+(?:(?:me|us|the|an?|any|correct|full|complete|final|exact|direct)\s+){0,6}(?:answer|solution|code)\b/g,'[no answer requested]');
+    const q=question.normalize('NFKC').toLowerCase().replace(/[`*_#]/g,'').replace(/\s+/g,' ').trim().replace(/\b(?:do not|don't|dont|never)\s+(?:give|show|tell|reveal|write|provide)\s+(?:(?:me|us|the|an?|any|correct|full|complete|final|exact|direct)\s+){0,6}(?:answer|solution|code)\b/g,'[no answer requested]')
+        // "...without telling me which blocks to choose" (SkillBridge's own suggested question) asks NOT to be told.
+        .replace(/\b(?:without|do not|don't|dont|never)\s+(?:telling|giving|showing|revealing|saying|naming|tell|give|show|reveal|say|name)\s+(?:me\s+|us\s+)?(?:directly\s+)?(?:(?:which|what|the|an?|any|correct|right|full|complete|final|exact)\s+){0,4}(?:code\s+)?(?:blocks?|options?|answer|solution|order|sequence)\b(?:\s+(?:to|i\s+should|should\s+i)\s+(?:choose|pick|select|use))?/g,'[no answer requested]')
+        .replace(/কোন[^।?!]{0,40}?(?:সরাসরি\s*)?না\s+(?:বলে|জানিয়ে|দেখিয়ে)/g,'[no answer requested]');
     // Match requests for a result/action, not isolated words such as correct/code.
     if(/^(?:please\s+|can you\s+|could you\s+)?(?:choose|pick|select)\b.{0,40}\b(?:blocks?|options?)\b/.test(q))return true;
     if(/\bwhich\s+(?:code\s+)?(?:blocks?|options?)\b.{0,55}\b(?:select|choose|click|pick|correct|right)\b/.test(q)||/\b(?:what|which)\s+(?:is|are)\s+(?:the\s+)?(?:exact\s+)?(?:correct|right|final)\s+(?:answer|order|sequence|option)\b/.test(q))return true;

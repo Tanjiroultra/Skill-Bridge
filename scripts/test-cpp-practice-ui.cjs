@@ -578,7 +578,49 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
                 for(const route of ['home','explore','career=software-engineer','gaps','plan','impact','guide','academic']){await evaluate(`location.hash=${JSON.stringify(route)}`);await pause(35);assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,route+' '+width+' '+theme);}
             }
             await activateByKeyboard('[data-language="en"]');assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.lessonLanguage.v1')`),'en');
-            await load(origin+'/cpp-roadmap.html');assert.ok(await evaluate(`!!document.querySelector('.platform-nav a[href="journey.html"]')`));await load(origin+'/cpp-lesson.html?skill=cpp_basics');assert.ok(await evaluate(`!!document.querySelector('#cpp-lesson-content')`));
+            await load(origin+'/cpp-roadmap.html');assert.ok(await evaluate(`!!document.querySelector('.platform-nav a[href="journey.html#home"]')`));await load(origin+'/cpp-lesson.html?skill=cpp_basics');assert.ok(await evaluate(`!!document.querySelector('#cpp-lesson-content')`));
+        });
+        await test('first screen shows the journey to new visitors, sends saved C++ progress to the roadmap, and one theme setting applies on every page',async()=>{
+            await load(origin+'/journey.html');await evaluate(`localStorage.clear()`);
+            await load(origin+'/journey.html?start=1');await until(async()=>/journey\.html$/.test(await evaluate('location.href')),'start marker not removed');
+            assert.equal(await evaluate(`document.querySelectorAll('#journey-content .journey-card').length`),3);assert.equal(await evaluate(`document.querySelector('[data-nav="home"]').getAttribute('aria-current')`),'page');
+            await load(origin+'/cpp-roadmap.html');assert.match(await text('.career-intro .eyebrow'),/^CAREER LEARNING PATH$/);assert.match(await text('.path-not-chosen'),/not chosen a career yet/);
+await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringify({version:1,goal:'software-engineer',shortlist:[],interests:[],journey:'develop',year:1,hours:5,months:12,market:'BD',experience:'beginner',mode:'flexible'}))`);
+            await load(origin+'/cpp-roadmap.html');assert.equal(await text('.career-intro .eyebrow'),'YOUR CAREER LEARNING PATH');assert.equal(await evaluate(`!!document.querySelector('.path-not-chosen')`),false);
+            await evaluate(`localStorage.setItem('skillbridge.cpp.learning.v1',JSON.stringify({cpp_basics:{openedAt:new Date().toISOString()}}))`);
+            await load(origin+'/journey.html?start=1');await until(async()=>/cpp-roadmap\.html$/.test(await evaluate('location.href')),'returning learner not sent to roadmap');
+            await load(origin+'/journey.html');assert.match(await evaluate('location.href'),/journey\.html$/,'plain journey links never bounce');
+            for(const theme of ['dark','light']){
+                if(await evaluate(`document.documentElement.dataset.cppTheme`)!==theme)await click('.theme-toggle');
+                for(const page of ['/cpp-roadmap.html','/cpp.html','/cpp-lesson.html?skill=cpp_basics','/journey.html#impact']){await load(origin+page);assert.equal(await evaluate(`document.documentElement.dataset.cppTheme`),theme,page);
+                    assert.equal(await evaluate(`getComputedStyle(document.body).backgroundColor`),theme==='dark'?'rgb(12, 20, 34)':'rgb(245, 245, 239)',page);}
+            }
+        });
+        await test('one shared menu on every page reaches both the career journey and the learning pages, with the current page marked',async()=>{
+            const expected=['home','explore','industry','gaps','plan','impact','roadmap','assessment','practice','progress'];
+            for(const [page,active] of [['/journey.html#industry','industry'],['/journey.html#career=software-engineer','explore'],['/cpp-roadmap.html','roadmap'],['/cpp.html#practice','practice'],['/cpp.html#progress','progress'],['/cpp-lesson.html?skill=cpp_variables','roadmap']]){
+                await load(origin+page);
+                assert.deepEqual(await evaluate(`[...document.querySelectorAll('.platform-nav [data-nav]')].map(a=>a.dataset.nav)`),expected,page);
+                assert.equal(await evaluate(`document.querySelectorAll('.platform-nav').length`),1,page);
+                assert.deepEqual(await evaluate(`[...document.querySelectorAll('.platform-nav [aria-current="page"]')].map(a=>a.dataset.nav)`),[active],page);
+                assert.equal(await text('.platform-nav [data-nav="home"]'),'Career home',page);
+            }
+            await load(origin+'/journey.html#plan');await click('[data-language="bn"]');assert.equal(await text('.platform-nav [data-nav="roadmap"]'),'রোডম্যাপ');assert.equal(await text('.platform-nav [data-nav="home"]'),'ক্যারিয়ার হোম');await click('[data-language="en"]');
+        });
+        await test('industry page shows the labelled AI-collected sample for Software Engineer in Bangladesh at entry level',async()=>{
+            await evaluate(`CareerJourney.save({goal:'software-engineer',market:'BD'})`);await load(origin+'/journey.html#industry');
+            const sample=await text('[data-industry-sample]');assert.match(sample,/AI-collected sample — pending human review/);assert.match(sample,/3 public job postings/);assert.match(sample,/not used in your skill-gap analysis/);
+            assert.equal(await evaluate(`document.querySelectorAll('[data-industry-sample] .industry-sample-posting').length`),3);
+            assert.equal(await evaluate(`[...document.querySelectorAll('[data-industry-sample] a')].every(a=>a.href.startsWith('https://')&&a.rel.includes('noopener'))`),true);
+        });
+        await test('marking a lesson studied shows a saved confirmation and moves to the knowledge check',async()=>{
+            await load(origin+'/cpp-lesson.html?skill=cpp_variables');await evaluate(`localStorage.removeItem('skillbridge.cpp.learning.v1')`);await load(origin+'/cpp-lesson.html?skill=cpp_variables#lesson');
+            assert.equal(await evaluate(`!!document.querySelector('#studied-confirmation')`),false);
+            await click('#mark-studied');
+            assert.match(await text('#studied-confirmation'),/Saved\. You marked this lesson as studied/);assert.equal(await evaluate(`document.querySelector('#studied-confirmation').dataset.state`),'saved');
+            await until(()=>evaluate(`location.hash==='#check'||document.activeElement?.closest?.('#lesson-check-form')!==null`),'did not move to the knowledge check');
+            assert.equal(await evaluate(`document.querySelector('#lesson-check-fields').disabled`),false);
+            assert.ok(await evaluate(`JSON.parse(localStorage.getItem('skillbridge.cpp.learning.v1')).cpp_variables.studiedAt`));
         });
         assert.deepEqual(errors,[],'Unexpected page exceptions');
         console.log(groups+' browser UI test groups passed; '+requests+' mocked generation requests; no live AI requests.');

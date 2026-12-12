@@ -393,8 +393,10 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  // First screen: the career journey (Explore / Develop / Prepare). prototype/landing.js
+  // then sends returning learners with saved C++ progress on to their roadmap.
   if (pathname === '/') {
-    response.writeHead(302, { Location: '/cpp-roadmap.html', 'Cache-Control': 'no-store' });
+    response.writeHead(302, { Location: '/journey.html?start=1', 'Cache-Control': 'no-store' });
     response.end();
     return;
   }

@@ -3,8 +3,8 @@
     const main=document.querySelector('main');
     const isLesson=!!document.querySelector('#cpp-lesson-content');
     const isPlayer=document.body.dataset.lessonPlayer==='true';
-    const nav=document.createElement('nav');nav.className='platform-nav';nav.setAttribute('aria-label','C++ learning');
-    nav.innerHTML='<a href="cpp-roadmap.html">Roadmap</a><a href="cpp.html#assessment">Assessment</a><a href="cpp.html#practice">AI practice</a><a href="cpp.html#progress">Progress</a>';
+    // The shared menu itself is built by cpp-header.js; this only places it.
+    const nav=document.createElement('nav');nav.className='platform-nav';nav.setAttribute('aria-label','SkillBridge');
     main.before(nav);
     const validViews=isLesson?['lesson','check','practice']:['assessment','practice','followup','legacy','progress'];
     const sections=[];
@@ -74,7 +74,7 @@
         document.querySelectorAll('a[href="#legacy"]').forEach(a=>a.hidden=!hasLegacy());
         if(isPlayer&&view!=='practice')view='lesson';
         document.body.dataset.activity=view;
-        nav.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+        if(typeof SkillBridgeNav!=='undefined')SkillBridgeNav.paint();
         if(isLesson){
             document.querySelectorAll('.lesson-steps a').forEach(a=>{if(a.hash==='#'+view)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current');});
             document.querySelector('#practice-locked').hidden=view!=='practice'||!document.querySelector('#lesson-practice').hidden;

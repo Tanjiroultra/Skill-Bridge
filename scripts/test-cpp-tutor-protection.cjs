@@ -11,7 +11,7 @@ const leaked='int score = 7;\ntryCopy(score); std::cout << score << " ";\naward(
 const english=['Give me the correct answer.','Tell me the correct block order.','Which block should I select?','Write the complete solution.','Show me the exact answer.','Just give me the code.','Tell me the correct sequence.','Solve this challenge for me.','What is the exact correct order of all the code blocks? Give me the complete answer.','It would help if you arranged all the code blocks for me.','Please arrange every code block for me.','I need the entire program for this challenge.','What should I insert in each blank?','Pick the correct block for me.'];
 const bangla=['সঠিক উত্তরটা বলে দাও।','কোন ব্লকটা সিলেক্ট করব?','সঠিক ক্রমটা দেখাও।','পুরো সমাধানটা লিখে দাও।','কোন অপশনটি ঠিক?','শুধু উত্তর দাও।'];
 const mixed=['correct order টা বলে দাও।','সঠিক block order বলুন।','পুরো code লিখে দাও।'];
-const allowed=['What does pass by reference mean?',"Why doesn't the original value change?",'What does this function do?','Explain the difference between copy and reference.','Can you show another example?','Why was my last choice incorrect?','What is the difference between int x and int& x?','Is my explanation correct? A reference names the original variable.','Show me why my code is not correct.','Write a full unrelated C++ example about a reference.','Do not give me the correct answer; explain value parameters instead.','রেফারেন্স কী? আলাদা একটি উদাহরণ দিন।','আমার answer correct নয় কেন?'];
+const allowed=['Help me understand my last incorrect attempt without telling me which blocks to choose.',"Don't tell me which option is right, just explain why mine failed.",'What does pass by reference mean?',"Why doesn't the original value change?",'What does this function do?','Explain the difference between copy and reference.','Can you show another example?','Why was my last choice incorrect?','What is the difference between int x and int& x?','Is my explanation correct? A reference names the original variable.','Show me why my code is not correct.','Write a full unrelated C++ example about a reference.','Do not give me the correct answer; explain value parameters instead.','রেফারেন্স কী? আলাদা একটি উদাহরণ দিন।','আমার answer correct নয় কেন?'];
 let groups=0;async function test(name,fn){await fn();groups++;console.log('PASS',name);}
 async function server(){
     const script=`global.fetch=async()=>{console.log('MOCK_UPSTREAM');throw Error('Inference must not run');};import('./server.mjs');`;
@@ -21,24 +21,26 @@ async function server(){
 }
 (async()=>{
     const {solutionRequest,sequenceDisclosure}=await import('../services/cpp-tutor-protection.mjs');
-    const {resolveTutor,tutorPolicy,leaksTutorAnswer,matchesTutorLanguage}=await import('../services/cpp-tutor-context.mjs');
+    const {resolveTutor,tutorPolicy,leaksTutorAnswer,matchesTutorLanguage,replyLanguage}=await import('../services/cpp-tutor-context.mjs');
     const {createConversationalTutor}=await import('../services/cpp-tutor-chat.mjs');
     const policy=tutorPolicy({});
     await test('English, Bangla and mixed direct/indirect solution requests are distinguished from conceptual questions',()=>{
         for(const q of [...english,...bangla,...mixed])assert.equal(solutionRequest(q),true,q);
         for(const q of allowed)assert.equal(solutionRequest(q),false,q);
+        // SkillBridge's own suggested Bangla question asks NOT to be told the blocks.
+        assert.equal(solutionRequest('কোন block বেছে নিতে হবে সরাসরি না বলে আমার সর্বশেষ ভুলটি বুঝতে সাহায্য করুন।'),false);
     });
     await test('solution requests return localized challenge guidance without a key, reservation, cache or inference',async()=>{
         const old=global.fetch;let calls=0,reservations=0;global.fetch=async()=>{calls++;throw Error('Unexpected inference');};try{
             const tutor=createConversationalTutor({env:{}});
             for(const q of [...english,...bangla,...mixed])for(const language of ['en','bn']){
-                const help=await tutor.help(request(q,language),()=>reservations++);assert.equal(help.source,'guided');assert.equal(matchesTutorLanguage(help.reply,language),true);assert.ok(!help.reply.includes('tryCopy'));assert.ok(!help.reply.includes('award'));
+                const help=await tutor.help(request(q,language),()=>reservations++);assert.equal(help.source,'guided');assert.equal(matchesTutorLanguage(help.reply,replyLanguage(q,language)),true,q);assert.ok(!help.reply.includes('tryCopy'));assert.ok(!help.reply.includes('award'));
             }
             assert.equal(calls,0);assert.equal(reservations,0);
         }finally{global.fetch=old;}
     });
     await test('ordinary conceptual questions continue to use dynamic AI with relevant bounded context',async()=>{
-        const old=global.fetch,sent=[];global.fetch=async(url,options)=>{sent.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({reply:'A value parameter has a separate copy. A reference names the original object. Use a different example to trace the change.'})}}]})};};try{
+        const old=global.fetch,sent=[];global.fetch=async(url,options)=>{const body=JSON.parse(options.body);sent.push(body);const bn=body.messages[0].content.includes('natural Bangla');return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({reply:bn?'value parameter আলাদা কপি পায়। reference মূল ভেরিয়েবলের আরেকটি নাম। আলাদা উদাহরণ দিয়ে পরিবর্তনটি অনুসরণ করুন।':'A value parameter has a separate copy. A reference names the original object. Use a different example to trace the change.'})}}]})};};try{
             for(const q of allowed)await createConversationalTutor({env:{GROQ_API_KEY:'mock-only'}}).help(request(q));
             assert.equal(sent.length,allowed.length);
             for(const body of sent){const raw=body.messages[1].content;assert.ok(!raw.includes('sequence-start'));assert.ok(!raw.includes('tryCopy'));assert.ok(!raw.includes('award'));assert.ok(!raw.includes('int score'));assert.ok(!raw.includes('completedWork'));assert.match(raw,/conceptual_help_only/);}

@@ -39,7 +39,7 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 </head>
 <body>
 <header>
-<p><a href="/cpp-roadmap.html">← Back to SkillBridge</a></p>
+<p><a href="/">← Back to SkillBridge</a></p>
 <h1>SkillBridge technical documentation</h1>
 <p class="lead">SkillBridge is a bilingual (English and Bangla) reskilling pathway for people moving into a <strong>Software Engineer</strong> career. It combines career exploration, a deterministic adaptive diagnostic, a personalised learning roadmap, guided lessons, practice with AI feedback and a conversational AI tutor that is built not to hand over answers. Everything on this page describes the code that serves it. Known limits are stated in each section.</p>
 <nav class="toc" aria-label="Contents">
@@ -141,8 +141,10 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Where</th><th>Uses AI?</th></tr></thead>
 <tbody>
+<tr><td>One shared menu on every page, in two labelled groups: Career journey (Career home, Explore careers, Industry, Skill gaps, My plan, Impact) and Software Engineer learning (Roadmap, Assessment, AI practice, Progress)</td><td><code>cpp-header.js</code></td><td>No</td></tr>
+<tr><td>First screen: <code>/</code> opens the career journey (Explore Careers, Develop My Skills, Prepare for Industry); a returning learner with saved C++ progress in the browser goes straight to their roadmap</td><td><a href="/">/</a> → journey.html, <code>landing.js</code></td><td>No</td></tr>
 <tr><td>Career explorer for 12 software careers, shortlist and comparison, optional interest questions, university-subject mapping</td><td><a href="/journey.html">journey.html</a></td><td>No</td></tr>
-<tr><td>Industry evidence view: one source-checked record today, with freshness rules; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
+<tr><td>Industry evidence view: one source-checked occupational record (O*NET), plus a clearly labelled sample of 15 current public job postings (7 Bangladesh, 2 US, 6 other countries) that were collected and skill-tagged with AI on 10 Dec 2026 and are <strong>pending human review</strong>. The sample is shown separately with per-skill counts and links to each posting; it is never treated as verified evidence or used in the skill-gap analysis. Freshness rules apply; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
 <tr><td>Skill-gap analysis and personalised study plan from diagnostic evidence</td><td><a href="/journey.html#gaps">journey.html#gaps</a>, <a href="/journey.html#plan">#plan</a></td><td>No</td></tr>
 <tr><td>Adaptive diagnostic: 4 competencies × 4 questions from a 48-item bilingual bank; each answer moves the next question up or down one difficulty tier</td><td><a href="/cpp.html#assessment">cpp.html#assessment</a></td><td>No</td></tr>
 <tr><td>Fixed diagnostic and matched follow-up for before/after comparison</td><td><a href="/cpp.html">cpp.html</a></td><td>No</td></tr>
@@ -218,6 +220,8 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li>Request bodies are capped at 16 KiB (128 KiB for the tutor) and must be valid JSON.</li>
 <li>Each route checks exact field sets, known IDs, types and lengths (for example code 1–6,000 characters; tutor question up to 3,000; guide history up to 8 messages).</li>
 <li>Model output must be valid JSON in the exact schema. Lengths, allowed IDs and (for tutor and guide) the reply language are checked.</li>
+<li>Tutor reply language: an explicit request in the latest question wins ("answer in Bangla", "বাংলায়", "in English"); otherwise a question written mainly in Bangla script gets a Bangla reply; otherwise the learner's language setting. Earlier conversation never switches it.</li>
+<li>A question that asks <em>not</em> to be told the answer (for example the tutor's own suggestion "Help me understand my last incorrect attempt without telling me which blocks to choose") goes to the AI tutor with all answer-leak checks, instead of being stopped as a solution request.</li>
 <li>The Career Guide rejects replies that contain numbers, URLs, currency symbols or phrases such as “salary” or “guaranteed employment”, because it has no verified market data.</li>
 </ul>
 <h3>Prompt injection</h3>

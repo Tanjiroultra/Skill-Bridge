@@ -31,6 +31,526 @@
         }
       ],
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "version": 1,
+      "id": "bd.bdtask.jr-python",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Bdtask Limited",
+      "sourceTitle": "Junior Software Engineer (Python/Django)",
+      "sourceUrl": "https://www.bdtask.com/career/jr-python-developer.php",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Skills Required: Python and Django. Design and documentation REST APIs. Perform DevOps tasks with various CI/CD tools. AWS implementation knowledge. Github/Bitbucket usability. Mongo DB, Restful Web API, Serverless.",
+      "skills": [
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "infrastructure.ci",
+          "phrase": "CI/CD",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "bd.bssoln.ai-eng-junior",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Bangladesh Software Solution",
+      "sourceTitle": "AI Engineer (Junior/Trainee)",
+      "sourceUrl": "https://bssoln.com/career/ai-engineer-junior-trainee/",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Understanding of object-oriented software development. Good knowledge of Python / PHP / C#.NET / SQL. Good understanding of HTML, CSS, JavaScript. Familiarity with CSS preprocessors (SASS), Bootstrap, Tailwind. Knowledge in Machine Learning (ML) / Deep Learning (DL) is a plus.",
+      "skills": [
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.javascript",
+          "phrase": "JavaScript",
+          "requirement": "required"
+        },
+        {
+          "id": "database.sql",
+          "phrase": "SQL",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "bd.therap.se",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Therap (BD) Ltd.",
+      "sourceTitle": "Software Engineer",
+      "sourceUrl": "https://therap.hire.trakstar.com/jobs/fk0hw8r/",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Good programming skills in at least one of the following languages: C/C++, C#, Java, Go, Rust, or Python. Knowledge of Data Structures and Algorithms. Basic knowledge of SQL and relational databases. Ability to communicate technical concepts clearly and effectively.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "database.sql",
+          "phrase": "SQL",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "bd.gotipath.se",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "experienced",
+      "kind": "posting",
+      "sourceOrganization": "Gotipath",
+      "sourceTitle": "Software Engineer",
+      "sourceUrl": "https://jobs.smartrecruiters.com/gotipath/743999861783851",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Backend Experience in Laravel/Go, MySQL, (Minimum 2 Years). Must have clear understanding of OOP, Namespace, Traits & Design Patterns. building small, intercommunicating services using REST. Experience within Linux/Unix environment. Solid debugging, optimization and problem-solving skills. Bonus: Experience in Frontend development (i.e. ReactJS/NextJS).",
+      "skills": [
+        {
+          "id": "systems.linux",
+          "phrase": "Linux",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "bd.bracit.se-java",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "experienced",
+      "kind": "posting",
+      "sourceOrganization": "BRAC IT via iitjobs (original publisher not stated)",
+      "sourceTitle": "Software Engineer / Sr. Software Engineer (Java/Spring/PostgreSQL)",
+      "sourceUrl": "https://www.iitjobs.com/job/software-engineer-sr-software-engineer-javaspringpostgresql-dhaka-bangladesh-243701",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Proficiency in Java. Experience with Spring, Spring Boot, Spring Cloud, and Spring Security. Working knowledge of relational databases including PostgreSQL, MySQL, or Oracle. Understanding of ORM technologies such as JPA and Hibernate. Solid grasp of object-oriented programming, data structures, and algorithms. Experience working within Agile development methodologies.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        },
+        {
+          "id": "database.postgresql",
+          "phrase": "PostgreSQL",
+          "requirement": "required"
+        },
+        {
+          "id": "backend.spring-boot",
+          "phrase": "Spring Boot",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "bd.markopolo.se2",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "experienced",
+      "kind": "posting",
+      "sourceOrganization": "Markopolo AI INC via LinkedIn (republished by DhakaCareers)",
+      "sourceTitle": "Software Engineer II",
+      "sourceUrl": "https://dhakacareers.com/jobs/software-engineer-ii-dhaka-markopolo-ai-inc/",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Node.js, TypeScript, NestJS, PostgreSQL, MongoDB, Redis, RabbitMQ, React, REST APIs, Database Design, CI/CD, GitHub Actions, Security Best Practices, RAG, Vector Databases. Nice to have: AWS/Azure, ClickHouse, AI Systems.",
+      "skills": [
+        {
+          "id": "database.postgresql",
+          "phrase": "PostgreSQL",
+          "requirement": "required"
+        },
+        {
+          "id": "infrastructure.ci",
+          "phrase": "CI/CD",
+          "requirement": "required"
+        },
+        {
+          "id": "infrastructure.github-actions",
+          "phrase": "GitHub Actions",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "bd.selise.fe-react",
+      "role": "software-engineer",
+      "market": "BD",
+      "seniority": "experienced",
+      "kind": "posting",
+      "sourceOrganization": "SELISE Group via LinkedIn (republished by DhakaCareers)",
+      "sourceTitle": "Front End Software Engineer (React)",
+      "sourceUrl": "https://dhakacareers.com/jobs/front-end-software-engineer-react-dhaka-selise-group/",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "React.js development; JavaScript (ES6+) and TypeScript; HTML5 and CSS3; Microservices architecture; RESTful APIs and GraphQL; State management (Redux, Recoil, Zustand); Testing frameworks (Jest, React Testing Library, Cypress); CI/CD pipelines and Docker.",
+      "skills": [
+        {
+          "id": "programming.javascript",
+          "phrase": "JavaScript",
+          "requirement": "required"
+        },
+        {
+          "id": "backend.rest-api",
+          "phrase": "RESTful APIs",
+          "requirement": "required"
+        },
+        {
+          "id": "infrastructure.docker",
+          "phrase": "Docker",
+          "requirement": "required"
+        },
+        {
+          "id": "infrastructure.ci",
+          "phrase": "CI/CD",
+          "requirement": "required"
+        },
+        {
+          "id": "testing.unit-testing",
+          "phrase": "Testing",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "us.glean.univgrad",
+      "role": "software-engineer",
+      "market": "US",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Glean",
+      "sourceTitle": "Software Engineer, University Grad",
+      "sourceUrl": "https://job-boards.greenhouse.io/gleanwork/jobs/4592324005",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Strong coding skills (e.g., Go, Python, Java, Javascript, or C++) with solid understanding of data structures, algorithms, and software design principles. Experience working on infrastructure for distributed systems or cloud-native applications. Experience building and shipping ML models and/or solving NLP problems.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.javascript",
+          "phrase": "Javascript",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "us.palantir.newgrad-qe",
+      "role": "software-engineer",
+      "market": "US",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Palantir Technologies",
+      "sourceTitle": "Software Engineer, New Grad - Query Engines",
+      "sourceUrl": "https://jobs.lever.co/palantir/90329118-d9b7-4b96-acdf-13377e3196ac",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Proficiency in at least one language such as Java, Rust, Scala, C++, or C. Strong foundations in algorithms, data structures, and concurrency. Coursework or projects in databases, compilers, operating systems, or distributed systems.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "ca.policyme.jse",
+      "role": "software-engineer",
+      "market": "global",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "PolicyMe",
+      "sourceTitle": "Junior Software Engineer (Remote)",
+      "sourceUrl": "https://jobs.lever.co/policyme/2ad3fd98-21fc-4bbd-aa91-868befe5f699",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Strong full-stack development skills with the ability to work across backend and frontend using Python, React, Redux, PostgreSQL, and AWS. Familiarity with AI/ML concepts. Hands-on experience or projects interacting with AI APIs/models (e.g. prompt engineering).",
+      "skills": [
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "database.postgresql",
+          "phrase": "PostgreSQL",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "uk.theodo.grad",
+      "role": "software-engineer",
+      "market": "global",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Theodo UK",
+      "sourceTitle": "Graduate Software Engineer",
+      "sourceUrl": "https://jobs.lever.co/theodo/50719697-c4ea-4936-afad-aa887da576d0",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Solid foundation in at least one programming language (e.g. JavaScript, Python, Java, or C#). Understanding of core computer science fundamentals (data structures, algorithms, version control). Familiarity with Git and collaborative development workflows. Exposure to web development, databases, or cloud platforms is a plus.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.javascript",
+          "phrase": "JavaScript",
+          "requirement": "required"
+        },
+        {
+          "id": "version-control.git",
+          "phrase": "Git",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "uk.encord.assoc",
+      "role": "software-engineer",
+      "market": "global",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Encord",
+      "sourceTitle": "Associate Software Engineer (Graduate)",
+      "sourceUrl": "https://jobs.lever.co/CordTechnologies/8c1f2a94-c28a-4ecd-8051-eb6f8fdb5fcb",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Proficient in one or more programming languages such as Python, Go, C#, C++, Java, Ruby on Rails, or JavaScript.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.javascript",
+          "phrase": "JavaScript",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "de.cresta.jse",
+      "role": "software-engineer",
+      "market": "global",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Cresta",
+      "sourceTitle": "Junior Software Engineer (or Internship)",
+      "sourceUrl": "https://job-boards.greenhouse.io/cresta/jobs/5221766008",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Familiarity with at least one backend language (Python, Go, Node.js, or similar). Basic experience working with APIs (REST, gRPC, or equivalent). Nice to Have: Exposure to databases like PostgreSQL. Basic understanding of system design, distributed systems, or cloud platforms (AWS, GCP, Azure). Exposure to AI assisted development and AI workflows.",
+      "skills": [
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "database.postgresql",
+          "phrase": "PostgreSQL",
+          "requirement": "preferred"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "de.grover.jse-fe",
+      "role": "software-engineer",
+      "market": "global",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "Grover",
+      "sourceTitle": "(Junior) Software Engineer (Frontend)",
+      "sourceUrl": "https://job-boards.greenhouse.io/grover/jobs/7478359003",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "React and React Native. Proficiency in front-end technologies such as HTML, CSS, and TypeScript. Experience using Git and working in collaborative environments with tools like Jira. Familiarity with testing frameworks such as Jest. Nice to have: Knowledge of DevOps practices, CI/CD pipelines, and containerization using Docker and Kubernetes.",
+      "skills": [
+        {
+          "id": "infrastructure.docker",
+          "phrase": "Docker",
+          "requirement": "preferred"
+        },
+        {
+          "id": "infrastructure.ci",
+          "phrase": "CI/CD",
+          "requirement": "preferred"
+        },
+        {
+          "id": "version-control.git",
+          "phrase": "Git",
+          "requirement": "required"
+        },
+        {
+          "id": "testing.unit-testing",
+          "phrase": "testing",
+          "requirement": "required"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "sg.simplifynext.fs-grad",
+      "role": "software-engineer",
+      "market": "global",
+      "seniority": "entry",
+      "kind": "posting",
+      "sourceOrganization": "SimplifyNext",
+      "sourceTitle": "Full Stack Developer (Graduate)",
+      "sourceUrl": "https://job-boards.greenhouse.io/simplifynext/jobs/5026256007",
+      "publishedAt": null,
+      "collectedAt": "2026-12-10T14:30:00Z",
+      "permission": "Publicly accessible job page; site terms not reviewed; only URL, metadata, a short requirement excerpt and skill tags are stored.",
+      "reviewStatus": "pending",
+      "reviewNote": "AI-assisted extraction on 2026-12-10, not human reviewed. Requirement lists the page does not label are stored as 'required'. Verify against the live page, then set source-checked.",
+      "extractionMethod": "AI-assisted manual reading, literal-phrase validated",
+      "excerpt": "Foundational knowledge of front-end technologies (e.g. JavaScript, React, TypeScript, HTML, CSS). Exposure to back-end development (e.g. Node.js, Java, Python, or similar). Basic understanding of REST APIs and databases (SQL or NoSQL). Familiarity with Git or other version control systems.",
+      "skills": [
+        {
+          "id": "programming.java",
+          "phrase": "Java",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.python",
+          "phrase": "Python",
+          "requirement": "required"
+        },
+        {
+          "id": "programming.javascript",
+          "phrase": "JavaScript",
+          "requirement": "required"
+        },
+        {
+          "id": "database.sql",
+          "phrase": "SQL",
+          "requirement": "required"
+        },
+        {
+          "id": "version-control.git",
+          "phrase": "Git",
+          "requirement": "required"
+        }
+      ]
     }
   ]
 }

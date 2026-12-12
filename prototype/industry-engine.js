@@ -31,8 +31,12 @@ const IndustryEngine=(()=>{
         const dated=r=>r.kind==='posting'&&r.publishedAt?Math.min(Date.parse(r.collectedAt),Date.parse(r.publishedAt)):Date.parse(r.collectedAt);
         const current=all.filter(r=>r.reviewStatus==='source-checked'&&Date.parse(r.collectedAt)<=now&&(!r.publishedAt||Date.parse(r.publishedAt)<=now)&&now-dated(r)<=freshDays*86400000);
         const postings=current.filter(r=>r.kind==='posting');
+        // Pending (not yet human-reviewed) postings are reported separately as a labelled sample.
+        // They never count as verified evidence and never feed the skill-gap analysis.
+        const sample=all.filter(r=>r.reviewStatus==='pending'&&r.kind==='posting'&&Date.parse(r.collectedAt)<=now&&(!r.publishedAt||Date.parse(r.publishedAt)<=now)&&now-dated(r)<=freshDays*86400000);
         return {role,market,seniority,records:current,qualifyingPostings:postings.length,stale:all.filter(r=>now-dated(r)>freshDays*86400000).length,pending:all.filter(r=>r.reviewStatus==='pending').length,
             skills:skills.skills.map(s=>({id:s.id,sources:current.filter(r=>r.skills.some(x=>x.id===s.id)).map(r=>({id:r.id,url:r.sourceUrl,kind:r.kind,requirement:r.skills.find(x=>x.id===s.id).requirement})),postingCount:postings.filter(r=>r.skills.some(x=>x.id===s.id)).length})).filter(s=>s.sources.length),
+            sample,sampleSkills:skills.skills.map(s=>({id:s.id,count:sample.filter(r=>r.skills.some(x=>x.id===s.id)).length})).filter(s=>s.count).sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id)),
             comparisonAvailable:false,limitation:'Collected sources are a limited sample. Occupational classifications are not vacancy demand; Bangladesh/global comparisons need comparable current samples.'};
     }
     return {policy,validateSource,validate,ingest,aggregate};

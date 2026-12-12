@@ -78,6 +78,13 @@
         const snapshot=industryProfile();node('p',t('Occupational taxonomy and collected posting evidence are different. No live collection occurs on page load.','পেশাগত taxonomy ও সংগৃহীত চাকরির বিজ্ঞাপনের প্রমাণ আলাদা। page load-এ live সংগ্রহ হয় না।'));
         node('p',t(`Qualifying current postings: ${snapshot.qualifyingPostings}. Stale sources excluded: ${snapshot.stale}. Pending review: ${snapshot.pending}.`,`বর্তমান উপযুক্ত posting: ${snapshot.qualifyingPostings}। পুরোনো source বাদ: ${snapshot.stale}। review বাকি: ${snapshot.pending}।`));
         if(!snapshot.records.length)node('p',t('No qualifying current evidence for this role and market. Insufficient current evidence for a reliable Bangladesh/global comparison.','এই ভূমিকা ও বাজারের জন্য যথাযথ বর্তমান প্রমাণ নেই। বাংলাদেশ/বিশ্ব তুলনার জন্য পর্যাপ্ত বর্তমান প্রমাণ নেই।')).className='journey-note';
+        if(snapshot.sample.length){
+            const n=snapshot.sample.length,date=snapshot.sample.map(r=>r.collectedAt.slice(0,10)).sort().at(-1),box=headingSection(t('AI-collected sample — pending human review','AI দিয়ে সংগৃহীত নমুনা — মানুষের যাচাই বাকি'));box.dataset.industrySample='true';
+            node('p',t(`${n} public job posting${n===1?'':'s'} for this role, market and level, collected and skill-tagged with AI on ${date}. A person has not checked them yet. This is a small convenience sample, not the whole job market, and it is not used in your skill-gap analysis.`,`এই ভূমিকা, বাজার ও স্তরের ${n}টি প্রকাশ্য চাকরির বিজ্ঞাপন, ${date} তারিখে AI দিয়ে সংগ্রহ ও skill-tag করা। এখনো কোনো মানুষ এগুলো যাচাই করেননি। এটি ছোট একটি নমুনা, পুরো চাকরির বাজার নয়, এবং আপনার দক্ষতার ঘাটতি বিশ্লেষণে এটি ব্যবহার হয় না।`),box).className='journey-note';
+            node('h3',t(`Skills mentioned (postings out of ${n})`,`যে দক্ষতাগুলোর উল্লেখ আছে (${n}টির মধ্যে কতটিতে)`),box);const ul=node('ul',undefined,box);
+            for(const s of snapshot.sampleSkills)node('li',localized(SkillRegistry.skills.find(x=>x.id===s.id).name)+' — '+s.count+'/'+n,ul);
+            for(const r of snapshot.sample){const a=node('article',undefined,box);a.className='industry-sample-posting';node('h3',r.sourceTitle,a);node('p',r.sourceOrganization+' · '+r.market+' · '+t('Collected ','সংগ্রহ ')+r.collectedAt.slice(0,10)+' · '+t('Pending human review','মানুষের যাচাই বাকি'),a).className='support-label';node('p',r.skills.map(x=>localized(SkillRegistry.skills.find(s=>s.id===x.id).name)+' ("'+x.phrase+'")').join(' · '),a);link(t('Original posting','মূল বিজ্ঞাপন'),r.sourceUrl,a).rel='noopener noreferrer';}
+        }
         for(const r of snapshot.records){const s=headingSection(r.sourceTitle);node('p',r.sourceOrganization+' · '+r.market+' · '+r.kind,s);node('p',t('Collected: ','সংগ্রহ: ')+r.collectedAt,s);node('p',r.reviewNote,s);for(const skill of r.skills)node('p',localized(SkillRegistry.skills.find(x=>x.id===skill.id).name)+' — '+skill.phrase,s);link(t('Original source','মূল source'),r.sourceUrl,s).rel='noopener noreferrer';node('p',r.permission,s);if(r.licenseUrl)link('License',r.licenseUrl,s).rel='noopener noreferrer';}
         link(t('Use available evidence in skill-gap analysis','দক্ষতার ঘাটতি দেখুন'),'#gaps');
     }
@@ -133,7 +140,7 @@
     function render(focus=false){
         root.replaceChildren();status.textContent='';document.documentElement.lang=lang;
         document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===lang)));
-        const names={home:['Home','শুরু'],explore:['Explore','অন্বেষণ'],industry:['Industry','পেশাগত প্রমাণ'],gaps:['Skill gaps','দক্ষতার ঘাটতি'],plan:['My plan','আমার পরিকল্পনা'],impact:['Impact','শেখার ফল']};document.querySelectorAll('[data-nav]').forEach(a=>a.textContent=t(...names[a.dataset.nav]));
+        if(typeof SkillBridgeNav!=='undefined')SkillBridgeNav.setLanguage(lang);
         try{profile=CareerJourney.read();const hash=location.hash.slice(1),c=CareerRegistry.profiles.find(c=>hash==='career='+c.id);if(c)detail(c);else{const routes={home,explore,compare,discover,guide,industry,gaps,plan,impact,academic};(Object.hasOwn(routes,hash)?routes[hash]:home)();}}
         catch{status.textContent=t('Saved preferences could not be validated. Existing records were preserved. Existing learning pages remain available.','সংরক্ষিত পছন্দ যাচাই হয়নি। আগের record অক্ষত আছে; আগের শেখার page ব্যবহার করা যাবে।');link(t('Existing learning roadmap','আগের শেখার roadmap'),'cpp-roadmap.html');}
         if(focus){document.querySelector('main').focus();window.scrollTo(0,0);}

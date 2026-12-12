@@ -93,15 +93,16 @@ async function start(env={}) {
             assert.equal((await s.post('/api/cpp/plan',expanded)).status,503);assert.equal(s.calls(),0);
         }finally{await s.close();}
     });
-    await test('root redirects to Software Engineer roadmap while explicit Data Analyst and C++ pages remain accessible',async()=>{
+    await test('root opens the career journey first screen while explicit Data Analyst and C++ pages remain accessible',async()=>{
         const s=await start();try{
             for(const route of ['/','/?judge=demo']){
                 const response=await s.get(route,{redirect:'manual'});
                 assert.equal(response.status,302);
-                assert.equal(response.headers.get('location'),'/cpp-roadmap.html');
+                assert.equal(response.headers.get('location'),'/journey.html?start=1');
                 assert.equal(response.headers.get('cache-control'),'no-store');
             }
-            const redirected=await s.get('/');assert.equal(redirected.status,200);assert.ok(redirected.url.endsWith('/cpp-roadmap.html'));
+            const redirected=await s.get('/');assert.equal(redirected.status,200);assert.ok(redirected.url.endsWith('/journey.html?start=1'));
+            const journey=await redirected.text();assert.match(journey,/<script src="landing.js"><\/script>/);assert.equal((await s.get('/landing.js')).status,200);
             const analystPage=await s.get('/index.html',{redirect:'manual'});assert.equal(analystPage.status,200);assert.match(await analystPage.text(),/Entry-level data analyst/);
             for(const route of ['/cpp.html','/cpp-roadmap.html','/cpp-lesson.html?skill=git'])assert.equal((await s.get(route,{redirect:'manual'})).status,200);
             assert.equal(s.calls(),0);

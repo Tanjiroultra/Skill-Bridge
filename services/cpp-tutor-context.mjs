@@ -92,6 +92,20 @@ export function leaksTutorAnswer(text,resolved){
     }
     return resolved.checkAnswers.some(answer=>new RegExp('(?:answer|choose|correct option|উত্তর|সঠিক উত্তর)[^\\n]{0,40}'+answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(text));
 }
+// Reply language for one turn: an explicit request in the latest question wins ("answer in Bangla",
+// "বাংলায়", "in English"); otherwise a question written mainly in Bangla script gets Bangla; otherwise
+// the learner's language setting. Earlier history never switches the language.
+export function replyLanguage(question,selected){
+    const q=String(question).normalize('NFKC').replace(/```[\s\S]*?(?:```|$)/g,'').replace(/`[^`]*`/g,'');
+    const bn=/\b(?:in|into)\s+(?:bangla|bengali|bangali)\b|\b(?:bangla|bengali)(?:te|y|ay)?\s+(?:answer|reply|respond|explain|bolo|bolun|bujhao|likho)\b|\b(?:answer|reply|respond|explain)\s+(?:me\s+)?(?:in\s+)?(?:bangla|bengali)\b|বাংলায়|বাংলাতে|বাংলা\s*ভাষায়/gi;
+    const en=/\b(?:in|into)\s+english\b|\benglish(?:e|ey)?\s+(?:answer|reply|respond|explain|bolo|bolun|likho)\b|\b(?:answer|reply|respond|explain)\s+(?:me\s+)?(?:in\s+)?english\b|ইংরেজিতে|ইংলিশে|ইংরেজি\s*ভাষায়/gi;
+    const last=re=>{let i=-1,m;while((m=re.exec(q)))i=m.index;return i;};
+    const askBn=last(bn),askEn=last(en);
+    if(askBn>=0||askEn>=0)return askBn>askEn?'bn':'en';
+    const bangla=(q.match(/\p{Script=Bengali}/gu)||[]).length,latin=(q.match(/[A-Za-z]/g)||[]).length;
+    if(bangla>=2&&bangla>=latin)return 'bn';
+    return selected==='bn'?'bn':'en';
+}
 // Language checks apply to explanatory prose, never C++ fences/inline code.
 // This is a script-based guard, not a full language or translation classifier.
 export function matchesTutorLanguage(text,language){
