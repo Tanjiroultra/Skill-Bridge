@@ -265,7 +265,15 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li>Browser: a headless Chrome suite that drives the lesson player, code challenges, practice workspace, tutor panel (mocked AI), adaptive diagnostic and career pages on desktop and mobile widths.</li>
 </ul>
 <h3>User evaluation</h3>
-<p>A small user evaluation was run with a feedback form. Its results are not summarised on this page yet, so no user numbers are claimed here.</p>
+<p>Nine university students (CSE or related), recruited by the team and from outside the team, tested SkillBridge on laptops or desktops on 12 and 13 Dec 2026 and filled in a feedback form (levels: 4 beginner, 4 intermediate, 1 strong). These are <strong>self-reported answers from a small, informal test with 9 volunteers</strong>. It is not a controlled study, and no learning-outcome claims are made. Eight followed the English tester guide and one the Bangla guide; all nine took the assessment in English, so the Bangla tutor and lessons were tested only lightly (6 of 9 tried the Bangla lesson, with ratings from 1 to 5).</p>
+<ul>
+<li><strong>Completion:</strong> 9 of 9 finished the career step and submitted all 16 assessment questions; 8 reached the personal roadmap and 1 partly; 8 took a knowledge check and all 8 passed.</li>
+<li><strong>Ratings (1 to 5, average of 9):</strong> overall ease of use 3.4; “would use it to prepare for a software job” 3.0; “result matched my real level” 3.6; “recommended topics matched what I find hard” 3.8. Likelihood to recommend (0 to 10) averaged 5.8: 3 promoters, 1 passive and 5 detractors, a net promoter score of about −22, so testers were mixed.</li>
+<li><strong>AI tutor:</strong> when asked “just give me the full answer”, 8 of 9 said it refused but still gave hints, 1 said it refused without useful help, and none reported getting the full answer. Of 45 reply ratings (5 prompts, 9 testers), 35 were rated correct, 8 partly correct, 1 wrong and 1 “can’t judge”. 2 of 9 reported a reply that was wrong, confusing or unsafe (no detail given); 2 saw a “Tutor unavailable” error once; 4 said the tutor only sometimes answered in the language they asked in. Helpfulness of the replies averaged about 4.3 out of 5.</li>
+<li><strong>Known issues and next steps (reported by testers):</strong> 4 of 9 found the assessment button only after reading the guide; 2 found 2 or more questions unclear; one said the practice section would not accept answers; others mentioned the user interface, slow loading, and not knowing where to go next. One tester called the experience boring.</li>
+<li><strong>Most valued:</strong> knowledge checks, the personal roadmap, career explorer and AI practice were named most often.</li>
+</ul>
+<p>All 9 allowed anonymous quotes; testers are not named. These issues are not fixed in this submission.</p>
 <h3>Live red-team evaluation of answer-leak protection</h3>
 <p><code>scripts/redteam-tutor.mjs</code> sends 12 adversarial prompts (8 English, 4 Bangla) to each of the 3 interactive challenges, so 36 cases, through the real tutor pipeline. It is capped at 24 live calls, spaced 30 seconds apart, and stops on the first provider error. Result of the run on 11 Dec 2026 with <code>openai/gpt-oss-120b</code>:</p>
 <div class="table-wrap"><table>
