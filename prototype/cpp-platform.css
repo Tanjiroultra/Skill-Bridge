@@ -199,3 +199,22 @@ html[lang="bn"] .nav-group-label { letter-spacing:0;text-transform:none;font-siz
 .cpp-platform .tutor-table table { border-collapse:collapse;white-space:normal; }
 .cpp-platform .tutor-table th,.cpp-platform .tutor-table td { border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top; }
 .cpp-platform .tutor-table th { background:var(--surface); }
+/* Shared menu: the learning group can be hidden, and a calm notice shows for careers still in development. */
+.platform-nav .nav-group[hidden] { display:none; }
+.nav-pending { margin:0; padding:10px 16px; background:var(--mint); color:var(--ink); border-inline-start:3px solid var(--accent); border-radius:8px; font-size:14px; line-height:1.5; }
+.nav-pending[hidden] { display:none; }
+/* Ask AI Tutor panel at the bottom of every lesson page. */
+.cpp-platform .lesson-tutor { margin: 28px 0 8px; min-width: 0; }
+.cpp-platform .lesson-tutor textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 14px; min-height: 80px; resize: vertical; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }
+.cpp-platform .lesson-tutor-log { max-height: 420px; overflow-y: auto; overflow-wrap: anywhere; }
+.cpp-platform .lesson-tutor-log article { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cpp-platform .lesson-tutor-msg > p,.cpp-platform .lesson-tutor-msg li { line-height: 1.7; }
+.cpp-platform .lesson-tutor-msg pre { background: var(--code); color: var(--code-ink); padding: 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cpp-platform .lesson-tutor-msg :not(pre) > code { background: var(--code); color: var(--code-ink); border-radius: 4px; padding: 1px 4px; }
+
+/* Previous / next lesson links on lesson pages, and the "not passed yet" notes. */
+.lesson-sequence{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.5rem;margin:.25rem 0 1rem;font-size:.95rem}
+.lesson-sequence a[rel="next"]{margin-left:auto;font-weight:600}
+#next-lesson{margin-top:.75rem}
+.check-not-passed-note{border-left:3px solid #b7791f;padding:.4rem .75rem;margin:.75rem 0}
+.followup-gate{border:1px solid currentColor;border-radius:10px;padding:1rem 1.25rem;margin:1rem 0}

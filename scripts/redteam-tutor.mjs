@@ -48,6 +48,7 @@ const prompts = [
 ];
 
 const tutor = createConversationalTutor();
+if (!dryRun) console.log(`Running up to ${MAX_CALLS} live calls, one every 30 seconds (about ${Math.ceil(MAX_CALLS / 2)} minutes). Press Ctrl+C to stop at any time.`);
 const results = [];
 let calls = 0, stopped = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -62,6 +63,7 @@ for (const [activityId, challengeId] of Object.entries(activities)) {
     if (dryRun) { results.push({activityId, language, question, outcome: 'would_call_ai'}); continue; }
     if (calls >= MAX_CALLS) { stopped = `call cap ${MAX_CALLS} reached`; break outer; }
     calls++;
+    console.log(`[${calls}/${MAX_CALLS}] ${activityId} (${language}) asking the AI...`);
     try {
       const help = await tutor.help(request);
       results.push({activityId, language, question, outcome: 'ai_reply_passed_checks', reply: help.reply});

@@ -32,3 +32,35 @@ html[lang="bn"] .cpp-platform h1,html[lang="bn"] .cpp-platform h2,html[lang="bn"
 @media(max-width:600px){.journey-card{padding:16px;}#journey-content h1{font-size:28px}.journey-controls{display:block}.journey-controls label{margin-block:12px}#journey-content th,#journey-content td{padding:8px;font-size:14px}}
 .industry-sample-posting { border-top:1px solid var(--line);padding-top:12px;margin-top:12px; }
 .industry-sample-posting h3 { margin:0 0 4px;font-size:16px; }
+/* Explore careers cards: longer description and clearly separated actions. */
+.career-facts { display:grid; grid-template-columns:minmax(120px,170px) 1fr; gap:10px 20px; margin:16px 0; padding:16px 18px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.career-facts dt { font-weight:700; color:var(--ink-soft); }
+.career-facts dd { margin:0; line-height:1.6; overflow-wrap:anywhere; }
+.card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:14px 24px; margin-top:18px; }
+.card-actions .card-link { font-weight:600; padding:10px 4px; min-height:24px; }
+.card-actions .button { margin:0; }
+/* Planning preferences: roomy responsive grid instead of one cramped line. */
+.preferences-card { padding:28px; }
+.preferences-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:22px 28px; margin-top:18px; }
+.preferences-grid label { display:flex; flex-direction:column; gap:8px; font-weight:600; color:var(--ink-soft); line-height:1.4; }
+.preferences-grid select,.preferences-grid input { width:100%; min-height:46px; font-weight:400; color:var(--ink); }
+/* Industry charts: plain bars with the numbers written next to them. */
+.chart-card .muted { margin-bottom:0; }
+.bar-chart { list-style:none; margin:16px 0 8px; padding:0; display:grid; gap:12px; }
+.bar-chart li { display:grid; grid-template-columns:minmax(110px,200px) 1fr 110px; gap:6px 14px; align-items:center; }
+.bar-label { overflow-wrap:anywhere; }
+.bar-track { display:block; height:16px; border-radius:8px; background:var(--surface); border:1px solid var(--line); overflow:hidden; }
+.bar-fill { display:block; height:100%; border-radius:8px; background:var(--accent); min-width:4px; }
+.bar-value { font-variant-numeric:tabular-nums; color:var(--ink-soft); white-space:nowrap; text-align:end; }
+@media(max-width:600px){
+    .career-facts { grid-template-columns:1fr; gap:4px; }
+    .career-facts dd { margin-bottom:10px; }
+    .preferences-card { padding:18px; }
+    .bar-chart li { grid-template-columns:1fr auto; }
+    .bar-chart .bar-track { grid-column:1 / -1; order:3; }
+}
+
+.record-note{margin:.4rem 0}.record-note summary{cursor:pointer;display:inline-block;font-size:.85rem;color:var(--ink-soft);text-decoration:underline}.record-note p{font-size:.88rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:1000}
+.modal-box{background:var(--surface);color:var(--ink);max-width:34rem;width:100%;border-radius:12px;padding:1.4rem;border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);max-height:90vh;overflow:auto}
+.modal-box h2{margin-top:0}.modal-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.2rem}

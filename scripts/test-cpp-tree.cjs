@@ -95,7 +95,7 @@ test('unassessed subjects get no invented results, and lesson IDs and old diagno
         if(id==='llm'){assert.equal(lessons,0);assert.match(html,/No implemented activities yet/);}else assert.ok(lessons>0&&!html.includes('No implemented activities yet'));
     }
     assert.deepEqual(C.topics.find(t=>t.id==='cpp.references').prerequisites,['cpp.flow']);
-    assert.equal(C.topics.length,8);assert.deepEqual(T.subjectProgress(C,{},C.careerPath.phases.flatMap(p=>p.subjectIds)),{completed:0,total:24});
+    assert.equal(C.topics.length,8);assert.deepEqual(T.subjectProgress(C,{},C.careerPath.phases.flatMap(p=>p.subjectIds)),{completed:0,inProgress:0,total:24});
     const cpp=T.subjectTopics(C,'cpp-language');assert.equal(cpp.find(t=>t.id==='cpp.references').lessonId,'cpp_basics');
 });
 test('sticky/mobile header is loaded after navigation without touching Data Analyst pages',()=>{
@@ -116,5 +116,46 @@ test('Software Engineer is the primary career; backend, cloud and AI are optiona
     const visit=(id,path=[])=>{assert.ok(!path.includes(id),'Cycle at '+id);all.find(t=>t.id===id).prerequisites.forEach(p=>visit(p,[...path,id]));};all.forEach(t=>visit(t.id));
     assert.deepEqual(C.topics.map(t=>t.id),['cpp.references','cpp.flow','dsa.search','dsa.structures','debug.bounds','debug.tests','git.snapshots','git.branches']);
     assert.deepEqual(C.futureTopics.find(t=>t.id==='career.portfolio').prerequisites,['delivery.releases']);
+});
+test('each lesson shows exactly one true progress chip, never a contradictory mix',()=>{
+    const t=T.topics(C).find(t=>t.id==='cpp.flow');const id=t.lessonId;
+    const progressChips=['Not started','Currently studying','Lesson studied','Check not passed yet','Lesson completed','Knowledge check completed','Knowledge check passed'];
+    const cases=[[{},'Not started'],[{openedAt:'d'},'Currently studying'],[{openedAt:'d',studiedAt:'d'},'Lesson studied'],
+        [{openedAt:'d',studiedAt:'d',check:{passed:false,score:1,total:2}},'Check not passed yet'],[{openedAt:'d',studiedAt:'d',check:{passed:true,score:2,total:2}},'Lesson completed']];
+    for(const [record,expected] of cases){
+        const chips=T.topicState(t,{[id]:record},null,null).filter(c=>progressChips.includes(c));
+        assert.deepEqual(chips,[expected]);
+    }
+    assert.ok(T.topicState(t,{},null,'cpp.flow').includes('Current position'));
+    assert.ok(!T.topicState(t,{},null,'cpp.variables').includes('Current position'));
+});
+test('stage and subject progress update after a passed check and show attempts in progress honestly',()=>{
+    const storage=memory();
+    const before=render(storage).html();assert.match(before,/0\/11 available lessons completed/);
+    storage.setItem('skillbridge.cpp.learning.v1',JSON.stringify({
+        cpp_variables:{openedAt:'2026-12-01T00:00:00Z',studiedAt:'2026-12-01T00:10:00Z',check:{answers:[1,2],score:2,total:2,passed:true,completedAt:'2026-12-01T00:15:00Z'}},
+        cpp_flow:{openedAt:'2026-12-01T01:00:00Z',studiedAt:'2026-12-01T01:10:00Z'}}));
+    const html=render(storage).html();
+    assert.match(html,/1\/11 available lessons completed · 1 in progress/);assert.match(html,/<progress max="11" value="1"/);
+    assert.match(render(storage,'#subject=cpp-language').html(),/1\/6 available lessons completed · 1 in progress/);
+    assert.deepEqual(T.subjectProgress(C,{cpp_variables:{studiedAt:'d',check:{passed:true}}},['cpp-language']),{completed:1,inProgress:0,total:6});
+});
+test('topic page explains a check that was not passed yet',()=>{
+    const storage=memory();
+    const {context}=render(storage);context.storage=storage;
+    vm.runInContext("updateCppLearning('cpp_flow','studied',undefined,storage);updateCppLearning('cpp_flow','check',cppLessonContent('cpp_flow').questions.map(q=>(q.answer+1)%q.options.length),storage)",context);
+    const detail=render(storage,'#topic=cpp.flow').html();
+    assert.match(detail,/check-not-passed-note/);assert.match(detail,/Answer both questions correctly to count this lesson/);
+});
+test('previous and next lessons follow roadmap order across subjects and stages',()=>{
+    const sequence=T.lessonSequence(C);
+    assert.equal(sequence.length,24);assert.equal(new Set(sequence.map(t=>t.id)).size,24);
+    assert.ok(sequence.every(t=>t.lessonId&&t.coverage!=='partial'));
+    assert.deepEqual(sequence.slice(0,3).map(t=>t.id),['cpp.variables','cpp.flow','cpp.functions']);
+    const first=T.lessonNeighbours(C,'cpp_variables','cpp.variables');assert.equal(first.previous,null);assert.equal(first.next.id,'cpp.flow');
+    const flow=T.lessonNeighbours(C,'cpp_flow','cpp.flow');assert.equal(flow.previous.id,'cpp.variables');assert.equal(flow.next.id,'cpp.functions');
+    const last=T.lessonNeighbours(C,sequence.at(-1).lessonId,sequence.at(-1).id);assert.equal(last.next,null);
+    assert.equal(T.lessonNeighbours(C,'cpp_basics',null).next.id,'cpp.pointers');
+    assert.equal(T.lessonURL(flow.next),'cpp-lesson.html?skill=cpp_functions&topic=cpp.functions#lesson');
 });
 console.log(`${passed} learning-tree test groups passed.`);

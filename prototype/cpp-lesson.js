@@ -2,6 +2,9 @@
     const id = new URLSearchParams(window.location.search).get("skill");
     const lesson = cppLessonContent(id);
     const root = document.querySelector("#cpp-lesson-content");
+    // Previous / next lesson in roadmap order (stage -> subject -> topic).
+    const neighbours = (typeof CppTree !== "undefined" && typeof CPP_CURRICULUM !== "undefined")
+        ? CppTree.lessonNeighbours(CPP_CURRICULUM, id, new URLSearchParams(window.location.search).get("topic")) : {previous: null, next: null};
     const storageStatus = document.querySelector("#lesson-storage-status");
     function element(tag, text, parent, className) {
         const node = document.createElement(tag);
@@ -96,6 +99,15 @@
             element("p", `${i + 1}. ${check.answers[i] === q.answer ? (interactive?.labels().correct || "Correct") : (interactive?.labels().incorrect || "Incorrect")}. ${q.explanation}`, output);
         });
         document.querySelector("#retry-check").hidden = false;
+        const bn = interactive?.language?.() === "bn";
+        if (!check.passed) element("p", bn ? "দুটি প্রশ্নের উত্তরই সঠিক হলে এই পাঠটি আপনার রোডম্যাপে সম্পন্ন হিসেবে গণনা হবে। প্রস্তুত হলে আবার চেষ্টা করুন।"
+            : "This lesson counts as completed on your roadmap once both answers are correct. Retry when you are ready.", output, "check-not-passed-note");
+        // After any submitted check, offer the next lesson in roadmap order.
+        const next = neighbours.next;
+        const link = element("a", next ? (bn ? "পরবর্তী পাঠ: " : "Next lesson: ") + next.title + " →" : (bn ? "রোডম্যাপে ফিরে যান" : "Back to your roadmap"), output,
+            "button " + (check.passed ? "button-primary" : "button-secondary"));
+        link.id = "next-lesson";
+        link.href = next ? CppTree.lessonURL(next) : "cpp-roadmap.html";
     }
     function renderPractice() {
         const section = document.querySelector("#lesson-practice");

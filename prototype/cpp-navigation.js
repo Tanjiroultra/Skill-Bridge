@@ -17,6 +17,15 @@
         const steps=document.createElement('nav');steps.className='lesson-steps';steps.setAttribute('aria-label','Lesson activities');
         steps.innerHTML='<a href="#lesson">1 · Lesson</a><a href="#check">2 · Knowledge check</a><a href="#practice">3 · Practice</a>';
         document.querySelector('#lesson-storage-status').before(steps);
+        // Move between lessons in roadmap order without going back to the roadmap.
+        const around=CppTree.lessonNeighbours(CPP_CURRICULUM,params.get('skill'),lessonTopic?.id);
+        if(around.previous||around.next){
+            const sequence=document.createElement('nav');sequence.className='lesson-sequence';sequence.setAttribute('aria-label','Other lessons');
+            for(const [topic,label,rel] of [[around.previous,'← Previous lesson: ','prev'],[around.next,'Next lesson: ','next']]){
+                if(!topic)continue;const a=document.createElement('a');a.href=CppTree.lessonURL(topic);a.rel=rel;a.textContent=label+topic.title+(rel==='next'?' →':'');sequence.appendChild(a);
+            }
+            steps.after(sequence);
+        }
         const breadcrumb=document.querySelector('[data-lesson-back]');
         if(breadcrumb) {breadcrumb.href='cpp-roadmap.html'+(lessonTopic?'#topic='+lessonTopic.id:'');breadcrumb.textContent='← Back to '+(lessonTopic?lessonTopic.title:'learning roadmap');}
         const studied=document.querySelector('#mark-studied');
@@ -67,7 +76,7 @@
             location.hash='progress';
         });
     }
-    const aliases={'cpp-ai-exercises':'practice','expanded-followup-title':'followup','cpp-followup-title':'legacy','cpp-plan-title':'progress'};
+    const aliases={'fixed-diagnostic':'assessment','cpp-ai-exercises':'practice','expanded-followup-title':'followup','cpp-followup-title':'legacy','cpp-plan-title':'progress'};
     function route(focus=false) {
         const raw=location.hash.slice(1);let view=validViews.includes(raw)?raw:aliases[raw] || (isLesson?'lesson':'assessment');
         if(!isLesson && view==='legacy' && !hasLegacy())view='progress';
@@ -84,6 +93,7 @@
                 const unavailableLegacy=s.id==='legacy-followup-section' && !hasLegacy();
                 s.hidden=s.dataset.view!==view || unavailableLegacy;
             });
+            if(raw==='fixed-diagnostic'){const fixed=document.querySelector('#fixed-diagnostic');if(fixed){fixed.open=true;setTimeout(()=>fixed.scrollIntoView({block:'start'}),0);}}
             const p=document.querySelector('#achievement-summary');
             try{const records=readCppLearning();const passed=Object.values(records).filter(r=>r.studiedAt&&r.check?.passed).length;p.textContent=`${passed}/4 available introductory lessons completed. AI feedback is advisory; projects are not yet implemented.`;}
             catch{p.textContent='Saved lesson progress could not be read. Existing records were kept.';}

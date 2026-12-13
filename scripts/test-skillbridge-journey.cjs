@@ -48,18 +48,22 @@ test('normalized skills and explicit assessment mappings preserve aliases, prere
     for(const q of Adaptive.bank.items)q.skillTags.forEach(tag=>assert.ok(Skills.skills.some(s=>s.id===Skills.tagMap[tag])));
     const visit=(id,ancestors=[])=>{assert.ok(!ancestors.includes(id));Skills.skills.find(s=>s.id===id).prerequisites.forEach(p=>visit(p,[...ancestors,id]));};Skills.skills.forEach(s=>visit(s.id));
 });
-test('industry data: 15 current AI-collected postings are shown only as a labelled pending sample, never as verified evidence or in skill gaps',()=>{
+test('industry data: 15 postings were reviewed by the project lead and now count as current evidence; unreviewed ones would still stay out of verified evidence and skill gaps',()=>{
     const records=Industry.ingest(seed.records);assert.equal(records.length,16);
-    assert.equal(records.filter(r=>r.kind==='posting').length,15);assert.ok(records.filter(r=>r.kind==='posting').every(r=>r.reviewStatus==='pending'&&/not human reviewed/i.test(r.reviewNote)));
-    const now=Date.parse('2026-12-11T00:00:00Z');
+    const postings=records.filter(r=>r.kind==='posting');assert.equal(postings.length,15);
+    assert.ok(postings.every(r=>r.reviewStatus==='source-checked'&&/project lead/i.test(r.reviewNote)&&/not an independent/i.test(r.reviewNote)),'honest review note');
+    const now=Date.parse('2026-12-12T12:00:00Z');
     const bd=Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'entry',now});
-    assert.equal(bd.records.length,0,'pending postings are not verified evidence');assert.equal(bd.qualifyingPostings,0);assert.equal(bd.skills.length,0);
-    assert.equal(bd.sample.length,3);assert.deepEqual(bd.sampleSkills.slice(0,2),[{id:'programming.python',count:3},{id:'database.sql',count:2}]);
-    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'all',now}).sample.length,7);
-    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'global',seniority:'entry',now}).sample.length,6);
-    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'entry',now:now+120*86400000}).sample.length,0,'stale samples drop out');
-    const us=Industry.aggregate(records,{role:'software-engineer',market:'US',now});assert.equal(us.records.length,1,'O*NET record stays verified');
-    const js=fs.readFileSync(path.join(__dirname,'../prototype/journey.js'),'utf8');assert.match(js,/AI-collected sample — pending human review/);assert.match(js,/not used in your skill-gap analysis/);
+    assert.equal(bd.records.length,3);assert.equal(bd.qualifyingPostings,3);assert.equal(bd.pending,0);assert.equal(bd.sample.length,0);assert.ok(bd.skills.length>0);
+    assert.equal(bd.skills.find(s=>s.id==='programming.python').postingCount,3);
+    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'all',now}).qualifyingPostings,7);
+    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'global',seniority:'entry',now}).qualifyingPostings,6);
+    assert.equal(Industry.aggregate(records,{role:'software-engineer',market:'BD',seniority:'entry',now:now+120*86400000}).qualifyingPostings,0,'stale postings drop out');
+    const us=Industry.aggregate(records,{role:'software-engineer',market:'US',seniority:'entry',now});assert.equal(us.records.length,3);assert.equal(us.qualifyingPostings,2,'two reviewed US postings plus the all-level O*NET record');
+    // A posting that is not reviewed still stays out of verified evidence (a labelled sample only).
+    const unreviewed=records.map(r=>r.id===postings[0].id?{...r,reviewStatus:'pending'}:r);
+    const again=Industry.aggregate(unreviewed,{role:'software-engineer',market:postings[0].market,seniority:'all',now});assert.equal(again.sample.length,1);assert.equal(again.pending,1);
+    const js=fs.readFileSync(path.join(__dirname,'../prototype/journey.js'),'utf8');assert.match(js,/not used in your skill-gap analysis/);
 });
 test('source records validate provenance and literal support; deduplication, role/market/seniority, stale/pending and no-data states are honest',()=>{
     const records=Industry.ingest(seed.records.filter(r=>r.id==='onet.software.2026'));assert.equal(records.length,1);assert.equal(records[0].kind,'occupation');assert.equal(Industry.ingest([...records,{...records[0],id:'other.valid.id'}]).length,1);

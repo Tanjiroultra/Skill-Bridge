@@ -3,6 +3,7 @@ import activities from '../prototype/careers/cpp-lesson-activities.js';
 import challenges from '../prototype/careers/cpp-code-challenges.js';
 import {default as lessonContent} from '../prototype/careers/cpp-lessons.js';
 import {conceptualContext,sequenceDisclosure,plainAnswer} from './cpp-tutor-protection.mjs';
+import {isPageActivity,resolvePageTutor,pageLeak} from './cpp-tutor-pages.mjs';
 
 export const tutorInvalid=()=>Object.assign(new Error('Invalid tutor request. Check your question and current activity.'),{statusCode:400});
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -12,6 +13,7 @@ export function tutorPolicy(env=process.env){
     return {inputChars:setting('TUTOR_INPUT_CHARS',3000,100,6000),historyMessages:setting('TUTOR_HISTORY_MESSAGES',16,2,32),historyChars:setting('TUTOR_HISTORY_CHARS',16000,2000,32000),outputTokens:setting('TUTOR_OUTPUT_TOKENS',2048,256,4096),timeoutMs:setting('TUTOR_TIMEOUT_MS',20000,1000,60000),outputChars:16000,bodyBytes:131072};
 }
 export function resolveTutor(data,policy){
+    if(isPageActivity(data))return resolvePageTutor(data,policy,{invalid:tutorInvalid,keys});
     if(!keys(data,['version','lessonId','activityId','language','question','history','interaction'])||data.version!==2||data.lessonId!=='cpp_basics'||!['en','bn'].includes(data.language)||typeof data.activityId!=='string')throw tutorInvalid();
     const activity=activities[data.lessonId].activities.find(a=>a.id===data.activityId),pack=packs[data.lessonId];
     if(!activity||typeof data.question!=='string'||!data.question.trim()||data.question.length>policy.inputChars||!Array.isArray(data.history)||data.history.length>policy.historyMessages||data.history.length%2)throw tutorInvalid();
@@ -67,6 +69,7 @@ export function resolveTutor(data,policy){
 // Best-effort leakage checks, not a proof that generated guidance cannot reveal an answer.
 export function leaksTutorAnswer(text,resolved){
     if(!resolved.protectedTask)return false;
+    if(pageLeak(text,resolved))return true;
     const normalize=s=>s.replace(/\s|`/g,'').toLowerCase();
     if(resolved.challenge){
         const c=resolved.challenge;
@@ -90,7 +93,7 @@ export function leaksTutorAnswer(text,resolved){
             ))return true;
         }
     }
-    return resolved.checkAnswers.some(answer=>new RegExp('(?:answer|choose|correct option|উত্তর|সঠিক উত্তর)[^\\n]{0,40}'+answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(text));
+    return resolved.checkAnswers.some(answer=>new RegExp('(?:answer|choose|correct option|উত্তর|সঠিক উত্তর)[^\\n]{0,40}(?<![\\p{L}\\p{N}])'+answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','iu').test(text));
 }
 // Reply language for one turn: an explicit request in the latest question wins ("answer in Bangla",
 // "বাংলায়", "in English"); otherwise a question written mainly in Bangla script gets Bangla; otherwise

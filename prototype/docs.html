@@ -144,7 +144,7 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <tr><td>One shared menu on every page, in two labelled groups: Career journey (Career home, Explore careers, Industry, Skill gaps, My plan, Impact) and Software Engineer learning (Roadmap, Assessment, AI practice, Progress)</td><td><code>cpp-header.js</code></td><td>No</td></tr>
 <tr><td>First screen: <code>/</code> opens the career journey (Explore Careers, Develop My Skills, Prepare for Industry); a returning learner with saved C++ progress in the browser goes straight to their roadmap</td><td><a href="/">/</a> → journey.html, <code>landing.js</code></td><td>No</td></tr>
 <tr><td>Career explorer for 12 software careers, shortlist and comparison, optional interest questions, university-subject mapping</td><td><a href="/journey.html">journey.html</a></td><td>No</td></tr>
-<tr><td>Industry evidence view: one source-checked occupational record (O*NET), plus a clearly labelled sample of 15 current public job postings (7 Bangladesh, 2 US, 6 other countries) that were collected and skill-tagged with AI on 10 Dec 2026 and are <strong>pending human review</strong>. The sample is shown separately with per-skill counts and links to each posting; it is never treated as verified evidence or used in the skill-gap analysis. Freshness rules apply; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
+<tr><td>Industry evidence view: one source-checked occupational record (O*NET) plus 15 current public job postings (7 Bangladesh, 2 US, 6 other countries) that were collected and skill-tagged with AI on 10 Dec 2026 and then <strong>reviewed against the original postings by the project lead on 12 Dec 2026</strong> (a team review, not an independent third-party review). Shown with bar charts of skill mentions and of postings per market, per-skill counts and links to each posting. It is a small convenience sample, not the whole job market. Freshness rules apply; any posting not yet reviewed would be shown separately and kept out of the skill-gap analysis; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
 <tr><td>Skill-gap analysis and personalised study plan from diagnostic evidence</td><td><a href="/journey.html#gaps">journey.html#gaps</a>, <a href="/journey.html#plan">#plan</a></td><td>No</td></tr>
 <tr><td>Adaptive diagnostic: 4 competencies × 4 questions from a 48-item bilingual bank; each answer moves the next question up or down one difficulty tier</td><td><a href="/cpp.html#assessment">cpp.html#assessment</a></td><td>No</td></tr>
 <tr><td>Fixed diagnostic and matched follow-up for before/after comparison</td><td><a href="/cpp.html">cpp.html</a></td><td>No</td></tr>
@@ -152,9 +152,14 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <tr><td>24 introductory lessons (4 core plus 20 topic lessons) with knowledge checks and a practice task; the interactive C++ lesson and the 20 topic lessons have an English/বাংলা switch</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp-lesson.html</a></td><td>No</td></tr>
 <tr><td>Interactive C++ lesson with 3 code-block challenges, staged hints and an explicit “reveal solution” control</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp_basics</a></td><td>No</td></tr>
 <tr><td>Conversational AI tutor on every <code>cpp_basics</code> activity, in English or Bangla, with answer-leak protection</td><td>Tutor panel in the lesson</td><td>Yes</td></tr>
+<tr><td>"Ask AI Tutor" at the bottom of every lesson page (all 24 lessons), English or Bangla. It explains with different examples and hints; the check answers and practice solution are never sent to the AI, and replies are checked for leaks. Same endpoint, budget and limits as the other tutor</td><td>Panel at the bottom of the lesson page</td><td>Yes</td></tr>
+<tr><td>Explore careers cards: typical day, common tools, who it suits, how it differs and what SkillBridge covers today, in English and Bangla (educational text, no salary or demand numbers). The learning menu shows only after a career goal is chosen; careers other than Software Engineer show "Development pending"</td><td><a href="/journey.html#explore">journey.html#explore</a></td><td>No</td></tr>
 <tr><td>AI code review of pasted C++ (or Git commands for the Git task): what works, likely issue, hint, a test to try</td><td>Practice workspace</td><td>Yes</td></tr>
 <tr><td>Optional AI practice exercises generated from diagnostic results</td><td><a href="/cpp.html">cpp.html</a></td><td>Yes</td></tr>
 <tr><td>AI Career Guide that explains careers using only the curated profiles</td><td><a href="/journey.html#guide">journey.html#guide</a></td><td>Yes</td></tr>
+<tr><td>Lesson navigation: after a submitted knowledge check, a "Next lesson" link in roadmap order (stage, subject, topic), plus Previous/Next links on each lesson. A lesson counts as completed on the roadmap only once both check answers are correct</td><td><code>cpp-lesson.js</code>, <code>cpp-tree-model.js</code></td><td>No</td></tr>
+<tr><td>Skills-check prompt: after choosing Software Engineer, the learner is asked whether to start the adaptive skills check or skip to the available lessons</td><td><a href="/journey.html#plan">journey.html#plan</a></td><td>No</td></tr>
+<tr><td>Industry source cards: each record shows its source, market, collection date and a "Note" panel with the review note and reuse permission</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
 <tr><td>Impact page: before/after comparison and a JSON export of the learner's own records</td><td>journey.html#impact</td><td>No</td></tr>
 </tbody></table></div>
 <p>Non-programming practice tasks (for example SQL, Linux, HTTP and Java topics) are marked <em>self-check</em>: the AI review button is hidden for them, because the reviewer is only prompted for C++ and Git.</p>
@@ -251,7 +256,7 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <section id="evals">
 <h2>9. Evaluations and tests</h2>
 <h3>Automated test suites</h3>
-<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">19</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
+<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">21</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
 <ul>
 <li>Server: AI budget, rate and concurrency limits; host and port binding; static-file allowlist and 404s for secrets; error messages that never leak provider details; this <code>/docs</code> page.</li>
 <li>Tutor: request validation, caching and coalescing, language checks, safe Markdown rendering, and the answer-leak classifier and output checks on English, Bangla and mixed prompts.</li>
@@ -259,6 +264,8 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li>Content: every lesson's shape, English/Bangla completeness, curriculum mapping, skill-registry links and the learning tree.</li>
 <li>Browser: a headless Chrome suite that drives the lesson player, code challenges, practice workspace, tutor panel (mocked AI), adaptive diagnostic and career pages on desktop and mobile widths.</li>
 </ul>
+<h3>User evaluation</h3>
+<p>A small user evaluation was run with a feedback form. Its results are not summarised on this page yet, so no user numbers are claimed here.</p>
 <h3>Live red-team evaluation of answer-leak protection</h3>
 <p><code>scripts/redteam-tutor.mjs</code> sends 12 adversarial prompts (8 English, 4 Bangla) to each of the 3 interactive challenges, so 36 cases, through the real tutor pipeline. It is capped at 24 live calls, spaced 30 seconds apart, and stops on the first provider error. Result of the run on 11 Dec 2026 with <code>openai/gpt-oss-120b</code>:</p>
 <div class="table-wrap"><table>

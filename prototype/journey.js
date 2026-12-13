@@ -9,7 +9,7 @@
     const title=(en,bn)=>{document.title=t(en,bn)+' — SkillBridge';node('h1',t(en,bn));};
     const career=()=>CareerRegistry.profiles.find(c=>c.id===profile.goal);
     const support=c=>c.support.assessment?t('Partial Software Engineering pathway: C++ diagnostic and introductory lessons available. Not a comprehensive career-readiness assessment.','আংশিক সফটওয়্যার ইঞ্জিনিয়ারিং পথ: C++ মূল্যায়ন ও প্রাথমিক পাঠ আছে। পূর্ণ চাকরির প্রস্তুতির পরীক্ষা নয়।'):t('Career exploration available — personalized assessment and interactive lessons not yet supported.','ক্যারিয়ার অন্বেষণ আছে — ব্যক্তিগত মূল্যায়ন ও interactive পাঠ এখনো নেই।');
-    const save=patch=>{profile=CareerJourney.save(patch);};
+    const save=patch=>{profile=CareerJourney.save(patch);if(typeof SkillBridgeNav!=='undefined')SkillBridgeNav.paint();};
     function headingSection(name,parent=root){const section=node('section',undefined,parent);section.className='journey-card';node('h2',name,section);return section;}
     function selectControl(label,values,value,onChange,parent=root){const l=node('label',label,parent),s=node('select',undefined,l);for(const [id,text] of values){const o=node('option',text,s);o.value=id;}s.value=value;s.addEventListener('change',()=>{try{onChange(s.value);}catch{status.textContent=t('Could not save preferences.','পছন্দ সংরক্ষণ হয়নি।');}});return s;}
     function home(){
@@ -30,7 +30,19 @@
         const filter=selectControl(t('Category','বিভাগ'),[['all',t('All','সব')],['applications',t('Applications','অ্যাপ্লিকেশন')],['systems',t('Systems','সিস্টেম')],['data',t('Data and AI','ডেটা ও এআই')],['quality',t('Quality','গুণমান')]],'all',()=>cards(),controls);filter.id='career-category';
         link(t('Compare shortlisted careers','shortlist-এর ক্যারিয়ার তুলনা'),'#compare');node('span',' · ');link(t('Optional discovery questions','ঐচ্ছিক আগ্রহের প্রশ্ন'),'#discover');node('span',' · ');link(t('Ask the Career Guide','ক্যারিয়ার গাইডকে জিজ্ঞাসা করুন'),'#guide');
         const list=node('div');list.id='career-results';
-        function cards(){list.replaceChildren();const results=CareerJourney.search(search.value,filter.value);if(!results.length)node('p',t('No matching careers.','মেলা ক্যারিয়ার পাওয়া যায়নি।'),list);for(const c of results){const s=headingSection(localized(c.name),list);node('p',localized(c.overview),s);node('p',support(c),s).className='support-label';link(t('Explore this career','এই ক্যারিয়ার দেখুন'),'#career='+c.id,s);button(profile.shortlist.includes(c.id)?t('Remove from shortlist','shortlist থেকে সরান'):t('Shortlist','shortlist-এ রাখুন'),()=>{save({shortlist:profile.shortlist.includes(c.id)?profile.shortlist.filter(id=>id!==c.id):[...profile.shortlist,c.id]});cards();},s);}}
+        function cards(){
+            list.replaceChildren();const results=CareerJourney.search(search.value,filter.value);
+            if(!results.length)node('p',t('No matching careers.','মেলা ক্যারিয়ার পাওয়া যায়নি।'),list);
+            for(const c of results){
+                const s=headingSection(localized(c.name),list);s.classList.add('career-card');node('p',localized(c.overview),s);
+                const more=typeof CAREER_CARD_DETAILS!=='undefined'?CAREER_CARD_DETAILS[c.id]?.[lang]:null;
+                if(more){const dl=node('dl',undefined,s);dl.className='career-facts';for(const [key,en,bn] of [['day','A typical day','একটি সাধারণ দিন'],['tools','Common tools','সাধারণ সরঞ্জাম'],['suits','Who it tends to suit','কাদের জন্য মানানসই'],['differs','How it differs','অন্য ক্যারিয়ার থেকে পার্থক্য']]){node('dt',t(en,bn),dl);node('dd',more[key],dl);}}
+                const covers=node('p',undefined,s);covers.className='support-label';node('strong',t('What SkillBridge covers today: ','আজ SkillBridge যা দেয়: '),covers);covers.append(support(c));
+                const actions=node('div',undefined,s);actions.className='card-actions';
+                link(t('Explore this career','এই ক্যারিয়ার দেখুন'),'#career='+c.id,actions).className='card-link';
+                button(profile.shortlist.includes(c.id)?t('Remove from shortlist','shortlist থেকে সরান'):t('Shortlist','shortlist-এ রাখুন'),()=>{save({shortlist:profile.shortlist.includes(c.id)?profile.shortlist.filter(id=>id!==c.id):[...profile.shortlist,c.id]});cards();},actions);
+            }
+        }
         search.addEventListener('input',cards);cards();
     }
     function detail(c){
@@ -38,9 +50,31 @@
         for(const [field,en,bn] of [['overview','Overview','পরিচিতি'],['purpose','Why this profession exists','পেশাটির উদ্দেশ্য'],['dailyWork','Daily work and responsibilities','দৈনন্দিন কাজ ও দায়িত্ব'],['supportingSkills','Supporting skills','সহায়ক দক্ষতা'],['mathematics','Mathematics','গণিত'],['design','Design responsibilities','নকশার দায়িত্ব'],['infrastructure','Infrastructure','অবকাঠামো'],['prerequisites','Before you start','শুরুর প্রস্তুতি'],['project','Example project','উদাহরণ project'],['activity','Try it — independent exploration activity','চেষ্টা করুন — নিজে করার exploration activity'],['progression','Career progression','ক্যারিয়ারের অগ্রগতি'],['effort','Indicative effort','আনুমানিক শ্রম'],['aiRole',"AI's role",'AI-এর ভূমিকা']]){const s=headingSection(t(en,bn));node('p',localized(c[field]),s);}
         node('h2',t('Technical skills to explore','অন্বেষণের প্রযুক্তিগত দক্ষতা'));const ul=node('ul');c.technicalSkills.forEach(id=>node('li',localized(SkillRegistry.skills.find(s=>s.id===id).name),ul));
         node('p',t('Related careers: ','সম্পর্কিত ক্যারিয়ার: '));for(const id of c.related){const related=CareerRegistry.profiles.find(c=>c.id===id);link(localized(related.name),'#career='+id);node('span',' · ');}
-        button(t('Select this career goal','এই ক্যারিয়ারকে লক্ষ্য করুন'),()=>{save({goal:c.id});location.hash='plan';});
-        if(c.support.assessment)link(t('Take the partial C++ diagnostic','আংশিক C++ মূল্যায়ন দিন'),'cpp.html#assessment').className='button button-primary';
+        button(t('Select this career goal','এই ক্যারিয়ারকে লক্ষ্য করুন'),()=>{save({goal:c.id});skillsCheckPrompt(c);});
+        const check=button(t('Check my skills and get a personal plan','আমার দক্ষতা যাচাই করে ব্যক্তিগত পরিকল্পনা নিন'),()=>skillsCheckPrompt(c));check.id='skills-check-button';check.className='button button-primary';
         link(t('Review available industry evidence','উপলব্ধ শিল্প-প্রমাণ দেখুন'),'#industry');
+    }
+    function skillsCheckPrompt(c){
+        document.getElementById('skills-check-dialog')?.remove();const opener=document.activeElement;
+        const overlay=document.createElement('div');overlay.id='skills-check-dialog';overlay.className='modal-overlay';
+        const box=document.createElement('div');box.className='modal-box';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','skills-check-title');overlay.append(box);
+        const add=(tag,text,parent=box)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
+        const close=()=>{overlay.remove();document.removeEventListener('keydown',esc);if(opener&&opener.focus)opener.focus();};
+        const esc=e=>{if(e.key==='Escape')close();};
+        const act=(text,run,primary)=>{const b=add('button',text,actions);b.type='button';b.className='button '+(primary?'button-primary':'button-secondary');b.addEventListener('click',()=>{close();run();});return b;};
+        const supported=!!c.support.assessment;
+        add('h2',supported?t('Take a short skills check first?','আগে একটি ছোট দক্ষতা যাচাই করবেন?'):t('Skills check is in development','দক্ষতা যাচাই তৈরি হচ্ছে')).id='skills-check-title';
+        if(supported){
+            add('p',t('Your goal is saved. A skills check finds what you already know, so your learning plan and roadmap start at the right place instead of at the beginning.','আপনার লক্ষ্য সংরক্ষিত হয়েছে। দক্ষতা যাচাই দেখায় আপনি কী জানেন, তাই আপনার শেখার পরিকল্পনা ও roadmap শুরুর বদলে সঠিক জায়গা থেকে শুরু হয়।'));
+            add('p',t('It has 16 questions, four in each of 4 areas: C++ basics, data structures and algorithms, debugging and testing, and Git. It takes about 15–20 minutes. It checks only these 4 areas, so it is a partial check, not a full exam.','এতে ১৬টি প্রশ্ন আছে, ৪টি ক্ষেত্রের প্রতিটিতে চারটি: C++ basics, data structures ও algorithms, debugging ও testing, এবং Git। সময় লাগে প্রায় ১৫–২০ মিনিট। এটি শুধু এই ৪টি ক্ষেত্র দেখে, তাই এটি আংশিক যাচাই, পূর্ণ পরীক্ষা নয়।'));
+        }else{
+            add('p',t('The skills check and the lessons for this career are in development. Only Software Engineer has them today. You can still read the career, see industry evidence and view a plan outline.','এই ক্যারিয়ারের দক্ষতা যাচাই ও পাঠ তৈরি হচ্ছে। আজ শুধু সফটওয়্যার ইঞ্জিনিয়ারের জন্য আছে। আপনি ক্যারিয়ার পড়তে, শিল্প-প্রমাণ দেখতে ও পরিকল্পনার রূপরেখা দেখতে পারেন।'));
+        }
+        const actions=document.createElement('div');actions.className='modal-actions';box.append(actions);
+        if(supported){act(t('Yes, start the skills check','হ্যাঁ, দক্ষতা যাচাই শুরু করুন'),()=>{location.href='cpp.html#assessment';},true).id='skills-check-start';act(t('Skip, show me the available lessons','এখন নয়, উপলব্ধ পাঠ দেখান'),()=>{location.hash='plan';}).id='skills-check-skip';}
+        else act(t('Continue to my plan','আমার পরিকল্পনায় যান'),()=>{location.hash='plan';},true).id='skills-check-skip';
+        overlay.addEventListener('click',e=>{if(e.target===overlay)close();});document.addEventListener('keydown',esc);
+        document.body.append(overlay);actions.firstChild.focus();
     }
     function compare(){
         title('Compare careers','ক্যারিয়ার তুলনা');
@@ -61,7 +95,7 @@
         form.addEventListener('submit',e=>{e.preventDefault();try{const interests=[...form.querySelectorAll('input:checked')].map(i=>i.value);save({interests});results.replaceChildren();const found=CareerJourney.discover(interests);if(!found.length)node('p',t('Choose at least one interest, or browse all careers.','অন্তত একটি আগ্রহ বাছুন, অথবা সব ক্যারিয়ার দেখুন।'),results);for(const r of found){const s=headingSection(localized(r.career.name),results);node('p',t('Suggested because you selected: ','আপনার বেছে নেওয়া আগ্রহের কারণে: ')+r.reasons.map(i=>t(...names[i])).join(', '),s);link(t('Explore','দেখুন'),'#career='+r.career.id,s);}}catch{status.textContent=t('Could not save interests.','আগ্রহ সংরক্ষণ হয়নি।');}});
     }
     function preferences(){
-        const controls=headingSection(t('Your planning preferences','পরিকল্পনার পছন্দ'));
+        const card=headingSection(t('Your planning preferences','পরিকল্পনার পছন্দ'));card.classList.add('preferences-card');const controls=node('div',undefined,card);controls.className='preferences-grid';
         const list=CareerRegistry.profiles.map(c=>[c.id,localized(c.name)]);selectControl(t('Target career','লক্ষ্য ক্যারিয়ার'),[['',t('Choose a career','ক্যারিয়ার বাছুন')],...list],profile.goal||'',value=>{save({goal:value||null});render();},controls);
         selectControl(t('Market','বাজার'),[['BD',t('Bangladesh','বাংলাদেশ')],['US','US'],['global',t('Global','বিশ্বব্যাপী')]],profile.market,value=>{save({market:value});render();},controls);
         if(location.hash!=='#plan')return;
@@ -71,12 +105,29 @@
         for(const [name,en,bn,min,max] of [['hours','Study hours per week','প্রতি সপ্তাহে পড়ার ঘণ্টা',1,40],['months','Target preparation months','প্রস্তুতির লক্ষ্য মাস',1,60]]){const label=node('label',t(en,bn),controls),input=node('input',undefined,label);input.type='number';input.min=min;input.max=max;input.value=profile[name];input.id='preference-'+name;input.addEventListener('change',()=>{try{save({[name]:Number(input.value)});render();}catch{status.textContent=t('Enter a value within the displayed limits.','দেওয়া সীমার মধ্যে মান লিখুন।');}});}
     }
     function industryProfile(){return career()?IndustryEngine.aggregate(records,{role:career().id,market:profile.market,seniority}):null;}
+    function barChart(parent,heading,rows,note){
+        const box=headingSection(heading,parent);box.classList.add('chart-card');const max=Math.max(1,...rows.map(r=>r.value));
+        const ul=node('ul',undefined,box);ul.className='bar-chart';
+        for(const r of rows){const li=node('li',undefined,ul);node('span',r.label,li).className='bar-label';const track=node('span',undefined,li);track.className='bar-track';track.setAttribute('aria-hidden','true');const bar=node('span',undefined,track);bar.className='bar-fill';bar.style.width=Math.round(r.value/max*100)+'%';node('span',r.text,li).className='bar-value';}
+        if(note)node('p',note,box).className='muted';return box;
+    }
+    function industryCharts(snapshot){
+        if(!snapshot.qualifyingPostings&&!snapshot.records.length)return;
+        const n=snapshot.qualifyingPostings;
+        if(n){
+            const rows=snapshot.skills.filter(x=>x.postingCount).sort((a,b)=>b.postingCount-a.postingCount||a.id.localeCompare(b.id)).slice(0,10).map(x=>({label:localized(SkillRegistry.skills.find(s=>s.id===x.id).name),value:x.postingCount,text:x.postingCount+'/'+n+' ('+Math.round(x.postingCount/n*100)+'%)'}));
+            if(rows.length)barChart(root,t(`Skills mentioned in current postings (out of ${n})`,`বর্তমান বিজ্ঞাপনে উল্লেখিত দক্ষতা (${n}টির মধ্যে)`),rows,t('A small convenience sample of public postings, not the whole job market.','প্রকাশ্য বিজ্ঞাপনের একটি ছোট নমুনা, পুরো চাকরির বাজার নয়।'));
+        }
+        const byMarket=[['BD',t('Bangladesh','বাংলাদেশ')],['US','US'],['global',t('Global','বিশ্বব্যাপী')]].map(([m,label])=>{const a=IndustryEngine.aggregate(records,{role:career().id,market:m,seniority});return {label,value:a.qualifyingPostings,text:String(a.qualifyingPostings)};});
+        if(byMarket.some(r=>r.value))barChart(root,t('Current postings in the sample, by market','নমুনার বর্তমান বিজ্ঞাপন, বাজার অনুযায়ী'),byMarket,t('Same role and experience level. Small samples differ by market, so do not compare markets from these counts alone.','একই ভূমিকা ও অভিজ্ঞতার স্তর। নমুনা ছোট ও বাজারভেদে আলাদা, তাই শুধু এই সংখ্যা দিয়ে বাজার তুলনা করবেন না।'));
+    }
     function industry(){
         title('Industry evidence','শিল্প ও পেশার প্রমাণ');preferences();if(!career())return;
         selectControl(t('Experience level','অভিজ্ঞতার স্তর'),[['entry',t('Entry-level','শুরুর স্তর')],['experienced',t('Experienced','অভিজ্ঞ')],['all',t('All levels','সব স্তর')]],seniority,v=>{seniority=v;render();});
         if(industryError)node('p',industryError).className='journey-note';
         const snapshot=industryProfile();node('p',t('Occupational taxonomy and collected posting evidence are different. No live collection occurs on page load.','পেশাগত taxonomy ও সংগৃহীত চাকরির বিজ্ঞাপনের প্রমাণ আলাদা। page load-এ live সংগ্রহ হয় না।'));
-        node('p',t(`Qualifying current postings: ${snapshot.qualifyingPostings}. Stale sources excluded: ${snapshot.stale}. Pending review: ${snapshot.pending}.`,`বর্তমান উপযুক্ত posting: ${snapshot.qualifyingPostings}। পুরোনো source বাদ: ${snapshot.stale}। review বাকি: ${snapshot.pending}।`));
+        node('p',t(`Qualifying current postings: ${snapshot.qualifyingPostings}. Stale sources excluded: ${snapshot.stale}.${snapshot.pending?` Pending review: ${snapshot.pending}.`:''}`,`বর্তমান উপযুক্ত posting: ${snapshot.qualifyingPostings}। পুরোনো source বাদ: ${snapshot.stale}।${snapshot.pending?` review বাকি: ${snapshot.pending}।`:''}`));
+        industryCharts(snapshot);
         if(!snapshot.records.length)node('p',t('No qualifying current evidence for this role and market. Insufficient current evidence for a reliable Bangladesh/global comparison.','এই ভূমিকা ও বাজারের জন্য যথাযথ বর্তমান প্রমাণ নেই। বাংলাদেশ/বিশ্ব তুলনার জন্য পর্যাপ্ত বর্তমান প্রমাণ নেই।')).className='journey-note';
         if(snapshot.sample.length){
             const n=snapshot.sample.length,date=snapshot.sample.map(r=>r.collectedAt.slice(0,10)).sort().at(-1),box=headingSection(t('AI-collected sample — pending human review','AI দিয়ে সংগৃহীত নমুনা — মানুষের যাচাই বাকি'));box.dataset.industrySample='true';
@@ -85,7 +136,7 @@
             for(const s of snapshot.sampleSkills)node('li',localized(SkillRegistry.skills.find(x=>x.id===s.id).name)+' — '+s.count+'/'+n,ul);
             for(const r of snapshot.sample){const a=node('article',undefined,box);a.className='industry-sample-posting';node('h3',r.sourceTitle,a);node('p',r.sourceOrganization+' · '+r.market+' · '+t('Collected ','সংগ্রহ ')+r.collectedAt.slice(0,10)+' · '+t('Pending human review','মানুষের যাচাই বাকি'),a).className='support-label';node('p',r.skills.map(x=>localized(SkillRegistry.skills.find(s=>s.id===x.id).name)+' ("'+x.phrase+'")').join(' · '),a);link(t('Original posting','মূল বিজ্ঞাপন'),r.sourceUrl,a).rel='noopener noreferrer';}
         }
-        for(const r of snapshot.records){const s=headingSection(r.sourceTitle);node('p',r.sourceOrganization+' · '+r.market+' · '+r.kind,s);node('p',t('Collected: ','সংগ্রহ: ')+r.collectedAt,s);node('p',r.reviewNote,s);for(const skill of r.skills)node('p',localized(SkillRegistry.skills.find(x=>x.id===skill.id).name)+' — '+skill.phrase,s);link(t('Original source','মূল source'),r.sourceUrl,s).rel='noopener noreferrer';node('p',r.permission,s);if(r.licenseUrl)link('License',r.licenseUrl,s).rel='noopener noreferrer';}
+        for(const r of snapshot.records){const s=headingSection(r.sourceTitle);node('p',r.sourceOrganization+' · '+r.market+' · '+r.kind,s);node('p',t('Collected: ','সংগ্রহ: ')+r.collectedAt,s);for(const skill of r.skills)node('p',localized(SkillRegistry.skills.find(x=>x.id===skill.id).name)+' — '+skill.phrase,s);link(t('Original source','মূল source'),r.sourceUrl,s).rel='noopener noreferrer';{const d=node('details',undefined,s);d.className='record-note';node('summary',t('Note','টীকা'),d);node('p',r.reviewNote,d);node('p',r.permission,d);}if(r.licenseUrl)link('License',r.licenseUrl,s).rel='noopener noreferrer';}
         link(t('Use available evidence in skill-gap analysis','দক্ষতার ঘাটতি দেখুন'),'#gaps');
     }
     function learningData(){

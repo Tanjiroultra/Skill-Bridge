@@ -552,13 +552,13 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
         });
         await test('career profiles honestly label unsupported assessment, selection persists and browser history returns to exploration',async()=>{
             await evaluate(`location.hash='career=backend'`);await pause(60);assert.match(await text('#journey-content'),/not yet supported/);assert.equal(await evaluate(`!!document.querySelector('#journey-content a[href="cpp.html#assessment"]')`),false);
-            await evaluate(`[...document.querySelectorAll('#journey-content button')].find(b=>b.textContent==='Select this career goal').click()`);await pause(60);assert.equal(await evaluate(`CareerJourney.read().goal`),'backend');assert.match(await text('#journey-content'),/independent study\/project/);
+            await evaluate(`[...document.querySelectorAll('#journey-content button')].find(b=>b.textContent==='Select this career goal').click()`);await pause(60);assert.equal(await evaluate(`CareerJourney.read().goal`),'backend');assert.match(await text('#skills-check-dialog'),/in development/);await click('#skills-check-skip');await pause(60);assert.match(await text('#journey-content'),/independent study\/project/);
             await load(origin+'/journey.html#plan');assert.equal(await evaluate(`CareerJourney.read().goal`),'backend');
             await evaluate(`location.hash='explore'`);await pause(40);await evaluate(`location.hash='career=frontend'`);await pause(40);await evaluate(`history.back()`);await until(()=>evaluate(`location.hash==='#explore'`),'Career browser back failed');assert.ok(await evaluate(`!!document.querySelector('#career-search')`));
         });
         await test('industry filters show real occupational source only for US, gaps avoid invented API competence and plan responds to study time',async()=>{
-            await evaluate(`CareerJourney.save({goal:'software-engineer',market:'BD'})`);await load(origin+'/journey.html#industry');assert.match(await text('#journey-content'),/No qualifying current evidence/);
-            await evaluate(`(()=>{const market=[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='US'));market.value='US';market.dispatchEvent(new Event('change'))})()`);await pause(60);assert.match(await text('#journey-content'),/O\*NET/);assert.match(await text('#journey-content'),/Qualifying current postings: 0/);
+            await evaluate(`CareerJourney.save({goal:'software-engineer',market:'BD'})`);await load(origin+'/journey.html#industry');await until(async()=>/Qualifying current postings: [1-9]/.test(await text('#journey-content')),'Industry evidence did not load');assert.match(await text('#journey-content'),/Qualifying current postings: 3/);assert.equal(await evaluate(`document.querySelectorAll('.bar-chart').length`),2);
+            await evaluate(`(()=>{const market=[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='US'));market.value='US';market.dispatchEvent(new Event('change'))})()`);await pause(60);assert.match(await text('#journey-content'),/O\*NET/);assert.match(await text('#journey-content'),/Qualifying current postings: 2/);
             await evaluate(`location.hash='gaps'`);await pause(60);assert.match(await text('#journey-content'),/Not yet assessed/);assert.match(await text('#journey-content'),/REST API/);
             await evaluate(`location.hash='plan'`);await pause(60);const before=await text('#journey-content');await evaluate(`(()=>{const h=document.querySelector('#preference-hours');h.value='1';h.dispatchEvent(new Event('change'))})()`);await pause(60);assert.notEqual(await text('#journey-content'),before);assert.equal(await evaluate(`CareerJourney.read().hours`),1);
             await evaluate(`location.hash='impact'`);await pause(60);assert.match(await text('#journey-content'),/not comparable evidence of improvement/);assert.match(await text('#journey-content'),/Independent challenge/);
@@ -607,11 +607,75 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
             }
             await load(origin+'/journey.html#plan');await click('[data-language="bn"]');assert.equal(await text('.platform-nav [data-nav="roadmap"]'),'রোডম্যাপ');assert.equal(await text('.platform-nav [data-nav="home"]'),'ক্যারিয়ার হোম');await click('[data-language="en"]');
         });
-        await test('industry page shows the labelled AI-collected sample for Software Engineer in Bangladesh at entry level',async()=>{
+        await test('every lesson page has an always-visible Ask AI Tutor at the bottom, in English and Bangla',async()=>{
+            for(const id of ['cpp_basics','dsa','debugging','git','cpp_flow','sql_basics','career_interviews']){
+                await load(origin+'/cpp-lesson.html?skill='+id);
+                assert.equal(await evaluate(`!!document.querySelector('main > #lesson-tutor') && (document.querySelector('#lesson-practice').compareDocumentPosition(document.querySelector('#lesson-tutor'))&Node.DOCUMENT_POSITION_FOLLOWING)>0 && !document.querySelector('#lesson-tutor').hidden`),true,id);
+                assert.match(await text('#lesson-tutor h2'),/Ask AI Tutor/);assert.equal(await evaluate(`!!document.querySelector('#lesson-tutor textarea') && !!document.querySelector('#lesson-tutor button[type=submit]')`),true,id);
+            }
+            await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','bn')`);await load(origin+'/cpp-lesson.html?skill=cpp_flow');assert.match(await text('#lesson-tutor h2'),/AI টিউটরকে জিজ্ঞাসা করুন/);
+            await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','en')`);await load(origin+'/journey.html#home');
+        });
+        await test('industry page shows reviewed postings with charts and no pending-review wording',async()=>{
             await evaluate(`CareerJourney.save({goal:'software-engineer',market:'BD'})`);await load(origin+'/journey.html#industry');
-            const sample=await text('[data-industry-sample]');assert.match(sample,/AI-collected sample — pending human review/);assert.match(sample,/3 public job postings/);assert.match(sample,/not used in your skill-gap analysis/);
-            assert.equal(await evaluate(`document.querySelectorAll('[data-industry-sample] .industry-sample-posting').length`),3);
-            assert.equal(await evaluate(`[...document.querySelectorAll('[data-industry-sample] a')].every(a=>a.href.startsWith('https://')&&a.rel.includes('noopener'))`),true);
+            const page=await text('#journey-content');assert.doesNotMatch(page,/pending human review|Pending review/i);assert.match(page,/Qualifying current postings: 3/);
+            assert.equal(await evaluate(`!!document.querySelector('[data-industry-sample]')`),false);
+            assert.match(await text('.chart-card'),/Skills mentioned in current postings \(out of 3\)/);assert.match(await text('.chart-card'),/Python/);
+            assert.equal(await evaluate(`[...document.querySelectorAll('.bar-fill')].every(b=>parseFloat(b.style.width)>0&&parseFloat(b.style.width)<=100)`),true);
+            assert.equal(await evaluate(`[...document.querySelectorAll('#journey-content a[href^="https://"]')].every(a=>a.rel.includes('noopener'))`),true);
+            await click('[data-language="bn"]');await pause(60);assert.match(await text('.chart-card'),/বর্তমান বিজ্ঞাপনে উল্লেখিত দক্ষতা/);await click('[data-language="en"]');
+        });
+        await test('learning menu is hidden until a career goal is chosen; other careers show Development pending, Software Engineer keeps working links',async()=>{
+            await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1');localStorage.removeItem('skillbridge.learningStarted.v1')`);await load(origin+'/journey.html#home');
+            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display`),'none');
+            await evaluate(`CareerJourney.save({goal:'software-engineer'})`);await load(origin+'/journey.html#industry');
+            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display`),'none','a chosen goal alone, or visiting Industry, does not show the learning row');
+            await load(origin+'/cpp-roadmap.html');await load(origin+'/journey.html#industry');
+            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display!=='none'`),true,'row stays once the learner opened a learning page');
+            await evaluate(`CareerJourney.save({goal:'backend'})`);await load(origin+'/journey.html#home');
+            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display!=='none'`),true);
+            assert.match(await text('[data-nav-group-label="learn"]'),/Backend Software Engineering learning/);
+            await click('.platform-nav [data-nav="assessment"]');await pause(60);
+            assert.equal(await evaluate(`location.pathname.endsWith('journey.html')`),true,'stays on the page');
+            assert.equal(await evaluate(`document.getElementById('nav-pending-note').hidden`),false);assert.match(await text('#nav-pending-note'),/Development pending/);
+            await click('[data-language="bn"]');await pause(60);await click('.platform-nav [data-nav="practice"]');await pause(60);assert.match(await text('#nav-pending-note'),/উন্নয়ন চলছে/);await click('[data-language="en"]');
+            await evaluate(`CareerJourney.save({goal:'software-engineer'})`);await load(origin+'/journey.html#home');
+            assert.match(await text('[data-nav-group-label="learn"]'),/Software Engineer learning/);
+            assert.equal(await evaluate(`!document.querySelector('.platform-nav [data-nav="assessment"]').dataset.pending`),true);
+            await load(origin+'/cpp-roadmap.html');await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1')`);await load(origin+'/cpp-roadmap.html');
+            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display!=='none'`),true,'learning pages keep their menu');
+        });
+        await test('Select this career goal asks about the skills check (Software Engineer) and the Industry cards hide notes behind a Note link',async()=>{
+            await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1')`);await load(origin+'/journey.html#career=software-engineer');
+            assert.match(await text('#skills-check-button'),/Check my skills and get a personal plan/);assert.doesNotMatch(await text('#journey-content'),/partial C\+\+ diagnostic/);
+            await evaluate(`[...document.querySelectorAll('#journey-content button')].find(b=>b.textContent==='Select this career goal').click()`);await pause(60);
+            assert.equal(await evaluate(`CareerJourney.read().goal`),'software-engineer');
+            const d=await text('#skills-check-dialog');assert.match(d,/16 questions/);assert.match(d,/C\+\+ basics/);assert.match(d,/partial/);assert.equal(await evaluate(`document.querySelector('#skills-check-dialog [role=dialog]').getAttribute('aria-modal')`),'true');
+            await click('[data-language="bn"]');await pause(60);
+            await evaluate(`[...document.querySelectorAll('#journey-content button')].find(b=>b.id==='skills-check-button').click()`);await pause(60);assert.match(await text('#skills-check-dialog'),/১৬টি প্রশ্ন/);await click('[data-language="en"]');
+            await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))`);await pause(60);assert.equal(await evaluate(`!!document.getElementById('skills-check-dialog')`),false,'Escape closes it');
+            await evaluate(`document.getElementById('skills-check-button').click()`);await pause(60);await click('#skills-check-skip');await pause(80);
+            assert.equal(await evaluate(`location.hash`),'#plan');assert.equal(await evaluate(`!!document.getElementById('skills-check-dialog')`),false);
+            await load(origin+'/journey.html#career=software-engineer');await evaluate(`document.getElementById('skills-check-button').click()`);await pause(60);await evaluate(`document.getElementById('skills-check-start').click()`);await pause(150);
+            assert.equal(await evaluate(`location.pathname.endsWith('cpp.html')&&location.hash==='#assessment'`),true,'start goes to the assessment');
+            await load(origin+'/journey.html#industry');
+            assert.equal(await evaluate(`document.querySelectorAll('details.record-note').length>0`),true);
+            assert.equal(await evaluate(`[...document.querySelectorAll('details.record-note')].every(x=>!x.open&&x.querySelector('summary').textContent==='Note')`),true);
+            assert.equal(await evaluate(`[...document.querySelectorAll('#journey-content p')].filter(p=>!p.closest('details')&&/team review|not an independent/.test(p.textContent)).length`),0,'review wording only inside Note');
+            assert.match(await evaluate(`document.querySelector('details.record-note').textContent`),/project lead/);
+        });
+        await test('Explore careers cards have long descriptions in both languages and clearly separated buttons; preferences are laid out in a roomy grid',async()=>{
+            await load(origin+'/journey.html#explore');
+            assert.equal(await evaluate(`document.querySelectorAll('.career-card .career-facts').length`),12);
+            const first=await text('.career-card .career-facts');assert.match(first,/A typical day/);assert.match(first,/Common tools/);assert.match(first,/Who it tends to suit/);assert.match(first,/How it differs/);
+            assert.match(await text('.career-card .support-label'),/What SkillBridge covers today/);
+            assert.equal(await evaluate(`(()=>{const a=document.querySelector('.card-actions .card-link').getBoundingClientRect(),b=document.querySelector('.card-actions .button').getBoundingClientRect();return b.left-a.right>=16||b.top>=a.bottom;})()`),true,'link and Shortlist do not touch');
+            await click('[data-language="bn"]');await pause(60);assert.match(await text('.career-card .career-facts'),/একটি সাধারণ দিন/);await click('[data-language="en"]');
+            await evaluate(`CareerJourney.save({goal:'software-engineer'})`);await load(origin+'/journey.html#plan');
+            assert.equal(await evaluate(`getComputedStyle(document.querySelector('.preferences-grid')).display`),'grid');
+            assert.equal(await evaluate(`document.querySelectorAll('.preferences-grid > label').length`),7);
+            assert.equal(await evaluate(`parseFloat(getComputedStyle(document.querySelector('.preferences-grid')).columnGap)>=20`),true);
+            assert.equal(await evaluate(`(()=>{const r=[...document.querySelectorAll('.preferences-grid > label')].map(l=>l.getBoundingClientRect());return r.every((x,i)=>r.every((y,j)=>i===j||x.right<=y.left+1||y.right<=x.left+1||x.bottom<=y.top+1||y.bottom<=x.top+1));})()`),true,'no overlapping fields');
         });
         await test('marking a lesson studied shows a saved confirmation and moves to the knowledge check',async()=>{
             await load(origin+'/cpp-lesson.html?skill=cpp_variables');await evaluate(`localStorage.removeItem('skillbridge.cpp.learning.v1')`);await load(origin+'/cpp-lesson.html?skill=cpp_variables#lesson');
@@ -621,6 +685,63 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
             await until(()=>evaluate(`location.hash==='#check'||document.activeElement?.closest?.('#lesson-check-form')!==null`),'did not move to the knowledge check');
             assert.equal(await evaluate(`document.querySelector('#lesson-check-fields').disabled`),false);
             assert.ok(await evaluate(`JSON.parse(localStorage.getItem('skillbridge.cpp.learning.v1')).cpp_variables.studiedAt`));
+        });
+        await test('demo path: passing a lesson updates the stage bar and chips, and Next/Previous lesson work',async()=>{
+            await load(origin+'/cpp-lesson.html?skill=cpp_variables');await evaluate(`localStorage.removeItem('skillbridge.cpp.learning.v1');localStorage.removeItem('skillbridge.cpp.tree.v1')`);
+            await load(origin+'/cpp-roadmap.html');
+            assert.match(await evaluate(`document.querySelector('.phase-card').textContent`),/0\/11 available lessons completed/);
+            await load(origin+'/cpp-lesson.html?skill=cpp_variables&topic=cpp.variables#lesson');
+            assert.equal(await evaluate(`document.querySelector('.lesson-sequence a[rel="prev"]')`),null);
+            assert.match(await evaluate(`document.querySelector('.lesson-sequence a[rel="next"]').textContent`),/Next lesson: Control flow/);
+            await click('#mark-studied');
+            // Answer one question wrong first: honest "not passed yet" state, no completion.
+            const answers=await evaluate(`cppLessonContent('cpp_variables').questions.map(q=>q.answer)`);
+            await click(`input[name="check-0"][value="${(answers[0]+1)%3}"]`);await click(`input[name="check-1"][value="${answers[1]}"]`);
+            await evaluate(`document.querySelector('#lesson-check-form').requestSubmit()`);
+            assert.match(await text('#lesson-check-feedback'),/counts as completed on your roadmap once both answers are correct/);
+            assert.match(await evaluate(`document.querySelector('#next-lesson').className`),/button-secondary/);
+            await load(origin+'/cpp-roadmap.html#subject=cpp-language');
+            const failedChips=await evaluate(`[...document.querySelector('a[href="#topic=cpp.variables"]').querySelectorAll('.node-badge')].map(b=>b.textContent)`);
+            assert.deepEqual(failedChips,['Check not passed yet','Current position']);
+            assert.match(await evaluate(`document.querySelector('.level-intro').textContent`),/0\/6 available lessons completed · 1 in progress/);
+            // Retry and pass: the lesson now counts.
+            await load(origin+'/cpp-lesson.html?skill=cpp_variables&topic=cpp.variables#check');
+            await click('#retry-check');await click(`input[name="check-0"][value="${answers[0]}"]`);await click(`input[name="check-1"][value="${answers[1]}"]`);
+            await evaluate(`document.querySelector('#lesson-check-form').requestSubmit()`);
+            assert.match(await text('#lesson-check-feedback'),/2\/2 - Passed/);
+            assert.match(await evaluate(`document.querySelector('#next-lesson').className`),/button-primary/);
+            assert.equal(await evaluate(`document.querySelector('#next-lesson').getAttribute('href')`),'cpp-lesson.html?skill=cpp_flow&topic=cpp.flow#lesson');
+            await load(origin+'/cpp-roadmap.html');
+            assert.match(await evaluate(`document.querySelector('.phase-card').textContent`),/1\/11 available lessons completed/);
+            assert.equal(await evaluate(`document.querySelector('.phase-card progress').value`),1);
+            await load(origin+'/cpp-roadmap.html#subject=cpp-language');
+            assert.deepEqual(await evaluate(`[...document.querySelector('a[href="#topic=cpp.variables"]').querySelectorAll('.node-badge')].map(b=>b.textContent)`),['Lesson completed','Current position']);
+            // Next lesson, then back again with Previous lesson.
+            await load(origin+'/cpp-lesson.html?skill=cpp_variables&topic=cpp.variables#check');
+            await evaluate(`location.href=document.querySelector('#next-lesson').href`);
+            await until(()=>evaluate(`location.search.includes('skill=cpp_flow')&&!!document.querySelector('.lesson-sequence')`),'Next lesson did not open');
+            assert.match(await evaluate(`document.querySelector('.lesson-sequence a[rel="prev"]').textContent`),/Previous lesson: Variables and data types/);
+            await load(origin+'/cpp-roadmap.html#subject=cpp-language');
+            assert.deepEqual(await evaluate(`[...document.querySelector('a[href="#topic=cpp.flow"]').querySelectorAll('.node-badge')].map(b=>b.textContent)`),['Currently studying','Current position']);
+            assert.deepEqual(await evaluate(`[...document.querySelector('a[href="#topic=cpp.variables"]').querySelectorAll('.node-badge')].map(b=>b.textContent)`),['Lesson completed']);
+        });
+        await test('expanded follow-up explains the missing fixed baseline, then submits and shows results',async()=>{
+            await load(origin+'/cpp.html#followup');
+            await evaluate(`localStorage.removeItem(CppAssessment.key)`);await load(origin+'/cpp.html#followup');
+            assert.equal(await evaluate(`document.querySelector('#expanded-followup-gate').hidden`),false);
+            assert.equal(await evaluate(`document.querySelector('#expanded-followup-form').hidden`),true);
+            assert.match(await text('#expanded-followup-gate'),/Take the fixed diagnostic first/);
+            await click('#expanded-followup-gate a');
+            await until(()=>evaluate(`location.hash==='#fixed-diagnostic'&&document.querySelector('#fixed-diagnostic').open&&!!document.querySelector('#cpp-assessment-form').offsetParent`),'fixed diagnostic did not open');
+            await evaluate(`CppAssessment.append(${JSON.stringify(baseline)})`);
+            await load(origin+'/cpp.html#followup');
+            assert.equal(await evaluate(`document.querySelector('#expanded-followup-gate').hidden`),true);
+            assert.equal(await evaluate(`document.querySelector('#expanded-followup-form').hidden`),false);
+            await evaluate(`CppAssessment.bank.followup.forEach(q=>document.querySelector('#expanded-followup-form input[name="'+q.id+'"][value="'+q.correctIndex+'"]').click())`);
+            await evaluate(`document.querySelector('#expanded-followup-form').requestSubmit()`);
+            await until(()=>evaluate(`location.hash==='#progress'`),'follow-up did not move to results');
+            assert.match(await text('#expanded-comparison'),/Latest 16\/16/);
+            assert.match(await text('#expanded-followup-result'),/Follow-up: 16\/16/);
         });
         assert.deepEqual(errors,[],'Unexpected page exceptions');
         console.log(groups+' browser UI test groups passed; '+requests+' mocked generation requests; no live AI requests.');

@@ -42,6 +42,11 @@ function renderCppTopicRecommendations(baseline, output, status) {
     const followupForm=el('expanded-followup-form');
     renderQuestions('baseline',el('cpp-questions'));
     renderQuestions('followup',el('expanded-followup-questions'));
+    // The follow-up is compared with the fixed 16-question diagnostic (not the adaptive one).
+    // Without that baseline a submit can only fail, so explain it up front instead of showing the form.
+    const gate=document.createElement('div');gate.id='expanded-followup-gate';gate.className='followup-gate';gate.setAttribute('role','status');gate.hidden=true;
+    gate.innerHTML='<p><strong>Take the fixed diagnostic first.</strong> This follow-up compares your answers with the fixed 16-question diagnostic, and you have not completed it yet (save your four skill ratings at the top of that page first). The adaptive assessment uses different questions, so it cannot be compared here.</p><a class="button button-primary" href="#fixed-diagnostic">Go to the fixed diagnostic</a>';
+    followupForm.before(gate);
     function meter(form, root, status) {
         const count=Object.keys(answers(form,root)).length;
         el(status).textContent=`${count}/16 questions answered. Answer every question before submitting.`;
@@ -56,6 +61,8 @@ function renderCppTopicRecommendations(baseline, output, status) {
         el('expanded-baseline-select').replaceChildren();
         bases.forEach(base=>{const option=document.createElement('option');option.value=base.id;option.textContent=`${new Date(base.completedAt).toLocaleString()} — ${base.score}/16`;el('expanded-baseline-select').appendChild(option);});
         el('expanded-baseline-select').value=bases.some(b=>b.id===selected)?selected:(bases.at(-1)?.id || '');
+        gate.hidden=bases.length>0;followupForm.hidden=!bases.length;el('expanded-followup-progress').hidden=!bases.length;
+        el('expanded-baseline-select').hidden=!bases.length;const selectLabel=document.querySelector('label[for="expanded-baseline-select"]');if(selectLabel)selectLabel.hidden=!bases.length;
         if(bases.length) report(bases.at(-1),el('cpp-assessment-result'));
         compare(records);
     }

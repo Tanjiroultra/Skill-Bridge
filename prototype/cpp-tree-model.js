@@ -16,8 +16,16 @@ const CppTree = (() => {
     function topics(catalog) { return [...catalog.topics, ...(catalog.futureTopics || [])]; }
     function lessonSummary(catalog, progress, stageId) {
         const ids = [...new Set(catalog.topics.filter(t => !stageId || catalog.subjects.find(s => s.id === t.subjectId)?.stageId === stageId).map(t => t.lessonId).filter(Boolean))];
-        const completed = ids.filter(id => progress[id]?.studiedAt && progress[id]?.check?.passed).length;
+        const completed = ids.filter(id => progressStatus(progress[id]) === 'completed').length;
         return {completed, total: ids.length};
+    }
+    // One progress status per lesson, so chips never contradict each other.
+    function progressStatus(p) {
+        if (p?.studiedAt && p?.check?.passed) return 'completed';
+        if (p?.check) return 'check-not-passed';
+        if (p?.studiedAt) return 'studied';
+        if (p?.openedAt) return 'in-progress';
+        return 'not-started';
     }
     function topicState(topic, progress, recommendation, currentTopic) {
         const p = topic.lessonId ? progress[topic.lessonId] : null;
@@ -25,11 +33,13 @@ const CppTree = (() => {
         if (!topic.lessonId) badges.push('Future content');
         else if (topic.coverage === 'partial') badges.push('Partial lesson');
         if (recommendation) badges.push(recommendation.status ? ({recommended:'Recommended',optional:'Optional revision',deprioritized:'Foundations deprioritized',unassessed:'Not assessed'})[recommendation.status] : recommendation.correct < 2 ? 'Recommended' : 'Optional revision');
-        if (p?.studiedAt && p?.check?.passed) badges.push(topic.coverage === 'partial' ? 'Related lesson completed' : 'Lesson completed');
-        else if (p?.openedAt) badges.push('Currently studying');
-        else badges.push('Not started');
-        if (p?.studiedAt) badges.push('Lesson studied');
-        if (p?.check) badges.push(p.check.passed ? 'Knowledge check passed' : 'Knowledge check completed');
+        badges.push(({
+            completed: topic.coverage === 'partial' ? 'Related lesson completed' : 'Lesson completed',
+            'check-not-passed': 'Check not passed yet',
+            studied: 'Lesson studied',
+            'in-progress': 'Currently studying',
+            'not-started': 'Not started'
+        })[progressStatus(p)]);
         if (currentTopic === topic.id) badges.push('Current position');
         return badges;
     }
@@ -52,8 +62,30 @@ const CppTree = (() => {
     }
     function subjectProgress(catalog, progress, subjectIds) {
         const ids=[...new Set(subjectIds.flatMap(id=>subjectTopics(catalog,id)).map(t=>t.lessonId).filter(Boolean))];
-        return {completed:ids.filter(id=>progress[id]?.studiedAt&&progress[id]?.check?.passed).length,total:ids.length};
+        const completed=ids.filter(id=>progressStatus(progress[id])==='completed').length;
+        const inProgress=ids.filter(id=>!['completed','not-started'].includes(progressStatus(progress[id]))).length;
+        return {completed,inProgress,total:ids.length};
     }
-    return {stateKey, readState, saveState, topics, lessonSummary, topicState, practiceSaved,subjectTopics,subjectForTopic,subjectProgress};
+    // Lessons in roadmap order (stage -> subject -> topic), used for Previous / Next lesson.
+    function lessonSequence(catalog) {
+        const seen=new Set(),sequence=[];
+        for (const phase of catalog.careerPath.phases) for (const id of phase.subjectIds) for (const t of subjectTopics(catalog,id)) {
+            if (!t.lessonId || t.coverage==='partial' || seen.has(t.id)) continue;
+            seen.add(t.id); sequence.push(t);
+        }
+        return sequence;
+    }
+    function lessonTopic(catalog, lessonId, topicId) {
+        const all=topics(catalog);
+        return all.find(t=>t.id===topicId && t.lessonId===lessonId) || all.find(t=>t.lessonId===lessonId && t.coverage==='introductory') || null;
+    }
+    function lessonNeighbours(catalog, lessonId, topicId) {
+        const sequence=lessonSequence(catalog);
+        let i=sequence.findIndex(t=>t.id===topicId && t.lessonId===lessonId);
+        if (i<0) i=sequence.findIndex(t=>t.lessonId===lessonId);
+        return i<0 ? {previous:null,next:null} : {previous:sequence[i-1]||null,next:sequence[i+1]||null};
+    }
+    const lessonURL = (t, view='lesson') => `cpp-lesson.html?skill=${encodeURIComponent(t.lessonId)}&topic=${encodeURIComponent(t.id)}#${view}`;
+    return {stateKey, readState, saveState, topics, lessonSummary, progressStatus, topicState, practiceSaved,subjectTopics,subjectForTopic,subjectProgress,lessonSequence,lessonTopic,lessonNeighbours,lessonURL};
 })();
 if (typeof module !== 'undefined') module.exports = CppTree;
